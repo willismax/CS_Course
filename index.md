@@ -21,6 +21,8 @@
 - [IP 切割 3D 實驗室](subnet-lab/) - 子網路遮罩、網路位址與廣播位址、等分切割與 VLSM，附自動出題練習
 
 ### 🔐 資訊安全 (Information Security)
+- [密碼學實驗室](security-crypto-lab/) - 雜湊、AES-GCM、Diffie-Hellman、RSA、後量子密碼的互動實驗
+- [攻防與 AI 資安實驗室](security-defense-lab/) - XSS、SQL 注入、防火牆、提示注入、事件應變演練
 - [Information Security Course](Information_Security_Course.md)
 - [XSS Security Demo](xss-security-demo.html) - 跨站腳本攻擊示範
 
@@ -85,6 +87,8 @@
 | [排序演算法 3D 實驗室](sorting-lab/) | 演算法 | 7 種排序立體動畫、程式碼逐行同步 |
 | [二元樹 3D 實驗室](tree-lab/) | 資料結構 | 四種走訪、反推二元樹、挑戰模式 |
 | [IP 切割 3D 實驗室](subnet-lab/) | 網路概論 | 遮罩與 AND、等分切割、VLSM、練習題 |
+| [密碼學實驗室](security-crypto-lab/) | 資訊安全 | AES-GCM、DH、RSA、後量子密碼 |
+| [攻防與 AI 資安實驗室](security-defense-lab/) | 資訊安全 | XSS、SQL 注入、提示注入、應變演練 |
 | [CPU 排程演算法](cpu_Scheduling.html) | 作業系統 | FCFS、SJF、RR、Priority 互動學習 |
 | [程序控制表 (PCB)](cpu_pcb.html) | 作業系統 | 動態展示程序狀態轉換 |
 | [OSI 與 TCP/IP 3D 實驗室](osi.html) | 網路概論 | 立體對照、封裝與路由動畫、練習題 |
