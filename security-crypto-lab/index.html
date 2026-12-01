@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="CIA、雜湊、密碼儲存、AES-GCM、DH、RSA、HTTPS、量子威脅、格密碼與後量子遷移的互動實驗。">
+<title>資安 1 密碼學實驗室</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: lab notebook — sticky index; animation strip, then three parts (time & space, compression, codec/container); controls left, live result right. Same identity as the W08–W12 labs. */
+:root{
+  --bg:#121212; --surface:#1b1b1a; --sunk:#0c0c0c; --fg:#f2f0ea; --muted:#9c988f; --line:#33322f;
+  --accent:#ff7a1a; --accent-ink:#121212; --good:#5fc48a; --bad:#ff6b5e;
+  --display:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#f6f4ef; --surface:#ffffff; --sunk:#ebe8e1; --fg:#1b1a17; --muted:#6b675f; --line:#d9d5cc;
+  --accent:#d95f00; --accent-ink:#ffffff; --good:#1e8a50; --bad:#c7362b; color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#f6f4ef; --surface:#ffffff; --sunk:#ebe8e1; --fg:#1b1a17; --muted:#6b675f; --line:#d9d5cc;
+  --accent:#d95f00; --accent-ink:#ffffff; --good:#1e8a50; --bad:#c7362b; color-scheme:light}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.7;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(2rem,5vw,3.4rem);font-weight:900}
+h2{font-size:clamp(1.45rem,3vw,2rem);font-weight:900}
+p{margin:0}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-family:var(--mono);font-size:.78rem;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.acc{color:var(--accent)} .muted{color:var(--muted)} a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--bg)}
+.top .wrap{display:flex;gap:16px;align-items:center;padding-block:10px}
+.top .brand{font-family:var(--mono);font-weight:600;white-space:nowrap}
+.top nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.top nav a{color:var(--muted);text-decoration:none;font-size:.88rem;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.top nav a:hover,.top nav a.on{color:var(--fg);background:var(--surface)}
+.top nav .sep{color:var(--line);padding:4px 2px}
+.top .theme{margin-left:auto;flex:none;font-size:.82rem;padding:5px 12px;white-space:nowrap}
+.hero{padding-block:48px 24px;display:grid;gap:18px}
+.hero p.lede{max-width:46em;color:var(--muted);font-size:1.05rem}
+.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.views div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:2px}
+.views b{font-size:1.05rem} .views span{color:var(--muted);font-size:.88rem}
+@media (max-width:700px){.views{grid-template-columns:minmax(0,1fr)}}
+.part{margin-top:24px;padding:14px 0;border-top:3px solid var(--accent);display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.part b{font-size:1.2rem} .part span{color:var(--muted)}
+button{font:inherit;font-size:.92rem;font-weight:700;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);padding:8px 16px;cursor:pointer}
+button:hover{border-color:var(--fg)} button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)} button.ghost{background:transparent}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+section.bench{padding-block:48px;border-top:1px solid var(--line);scroll-margin-top:64px}
+.bench-head{display:grid;gap:8px;margin-bottom:22px;max-width:52em}
+.bench-head .q{color:var(--muted)}
+.cols{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.ctrl{display:grid;gap:14px}
+.ctrl label{display:grid;gap:4px;font-size:.92rem}
+.ctrl label .lab{display:flex;justify-content:space-between;gap:8px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font-size:.82rem;padding:5px 12px;font-weight:500}
+.seg button.on{border-color:var(--accent);color:var(--accent)}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:14px;min-width:0}
+.stats{display:flex;flex-wrap:wrap;gap:24px}
+.stat .v{font-family:var(--mono);font-size:1.6rem;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat .k{font-size:.8rem;color:var(--muted)}
+.try{border-left:3px solid var(--accent);padding:8px 14px;background:var(--sunk);border-radius:0 8px 8px 0;font-size:.93rem}
+.try b{color:var(--accent)}
+canvas{width:100%;height:auto;display:block;border-radius:8px;background:var(--sunk)}
+.cap{font-size:.8rem;color:var(--muted);margin-top:-6px}
+.chk{display:flex;gap:8px;align-items:center;font-size:.92rem}
+.chk input{accent-color:var(--accent);width:18px;height:18px}
+.quiz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:820px){.quiz{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.qc{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px}
+.qc select{font:inherit;font-size:.88rem;background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px}
+.qc.ok{border-color:var(--good)} .qc.no{border-color:var(--bad)}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--muted);font-size:.92rem}
+.drop.over{border-color:var(--accent);color:var(--fg)}
+footer{border-top:1px solid var(--line);padding-block:32px 48px;color:var(--muted);font-size:.88rem}
+.links{display:flex;flex-wrap:wrap;gap:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.anim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.anim{grid-template-columns:minmax(0,1fr)}}
+.anim figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid}
+.anim video{width:100%;aspect-ratio:16/9;display:block;background:#000}
+.anim figcaption{padding:10px 14px 12px;font-size:.86rem;color:var(--muted)}
+.anim figcaption b{color:var(--fg);display:block;font-size:.98rem}
+pre.code{font-family:var(--mono);font-size:.82rem;line-height:1.55;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+code{font-family:var(--mono);font-size:.9em}
+.tablewrap{overflow-x:auto}
+table.tb{border-collapse:collapse;width:100%;font-size:.88rem}
+table.tb th,table.tb td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
+table.tb th{font-weight:500;color:var(--muted);font-size:.8rem}
+table.tb td.num{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+table.tb tr.bad td{color:var(--bad)}
+.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pipe span{font-size:.8rem;border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.pipe i{color:var(--muted);font-style:normal}
+.qz{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.qcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px;align-content:start}
+.qcard .opts{display:flex;flex-wrap:wrap;gap:6px}
+.qcard .opts button{font-size:.82rem;padding:5px 10px;font-weight:500;text-align:left}
+.qcard .opts button.right{border-color:var(--good);color:var(--good)}
+.qcard .opts button.wrong{border-color:var(--bad);color:var(--bad)}
+.qcard .fb{font-size:.86rem;color:var(--muted);min-height:1.4em}
+input[type=range]:disabled{opacity:.4}
+.ctrl label.chk,.form label.chk{display:flex;gap:8px;align-items:center}
+input[type=text],textarea,select{font:inherit;font-size:.92rem;background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 10px;width:100%}
+textarea{min-height:72px;resize:vertical;line-height:1.6}
+.form label{display:grid;gap:4px;font-size:.92rem}
+.chks{display:flex;flex-wrap:wrap;gap:4px 16px}
+.flow{display:flex;align-items:stretch;gap:6px;overflow-x:auto;padding:6px 0;scrollbar-width:thin}
+.flow .fl{font-family:var(--mono);font-weight:600;color:var(--accent);align-self:center;min-width:3.4em}
+.flow i{color:var(--muted);font-style:normal;align-self:center}
+.flow button{display:grid;gap:2px;text-align:left;min-width:128px;font-weight:600;padding:8px 12px}
+.flow button small{font-weight:400;color:var(--muted);font-size:.78rem}
+.flow button.on{border-color:var(--accent);color:var(--accent)}
+.zgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.zgrid{grid-template-columns:minmax(0,1fr)}}
+.zcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:10px;align-content:start;min-width:0}
+.zcard h3{font-size:1.02rem}
+.warncard{border-color:var(--bad)}
+dl.kv{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px 12px;margin:0;font-size:.9rem}
+dl.kv dt{color:var(--muted)} dl.kv dd{margin:0}
+ul.tight{margin:0;padding-left:1.2em;display:grid;gap:6px;font-size:.9rem}
+.align{display:flex;flex-wrap:wrap;gap:4px}
+.ac{display:grid;grid-template-rows:auto auto;min-width:2em;text-align:center;border:1px solid var(--line);border-radius:6px;background:var(--sunk);position:relative;padding:2px 4px;font-family:var(--mono)}
+.ac b{font-weight:500;line-height:1.5}.ac b+b{border-top:1px dashed var(--line)}
+.ac i{position:absolute;top:-9px;right:-6px;font-style:normal;font-size:.62rem;font-weight:700;border-radius:4px;padding:0 3px;color:var(--accent-ink)}
+.ac.tS{border-color:var(--accent)}.ac.tS i,.lgS{background:var(--accent)}
+.ac.tD{border-color:var(--bad)}.ac.tD i,.lgD{background:var(--bad)}
+.ac.tI{border-color:var(--good)}.ac.tI i,.lgI{background:var(--good)}
+.lgS,.lgD,.lgI{color:var(--accent-ink);border-radius:4px;padding:0 6px;margin-right:4px}
+td.wrap{white-space:normal;word-break:break-all}
+.bars{display:grid;gap:10px}
+.bars .br{display:grid;grid-template-columns:5em minmax(0,1fr) 8.5em;gap:10px;align-items:center;font-size:.9rem}
+.bars .bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.bars .bar i{display:block;height:100%;background:var(--accent)}
+.score select{width:auto;padding:4px 6px}
+.scenario .qcard{max-width:none}
+.pair2{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.pair2 canvas{max-width:100%;height:auto;border-radius:8px;background:var(--sunk)}
+.pair2 figure{margin:0;display:grid;gap:4px;flex:1 1 280px;min-width:0}
+.pair2 figure canvas{width:100%}
+#yCv,#qCv,#mCv{width:100%;cursor:crosshair;image-rendering:auto}
+#yCv{flex:1 1 320px;width:auto;max-width:100%} #yZm{width:min(272px,40vw);image-rendering:pixelated}
+table.coef{border-collapse:collapse;font-family:var(--mono);font-size:.74rem}
+table.coef td{border:1px solid var(--line);padding:2px 4px;text-align:right;min-width:2.6em}
+table.coef td.z{color:var(--muted);text-decoration:line-through;opacity:.6}
+table.coef td.nz{color:var(--accent);font-weight:600}
+.gopbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:end}
+.glab{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.grow{display:flex;gap:3px;overflow-x:auto;padding-bottom:4px}
+.gf{position:relative;flex:0 0 26px;height:96px;padding:0;border-radius:5px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-weight:600;background:var(--sunk)}
+.gf i{position:absolute;left:3px;right:3px;bottom:30px;border-radius:3px;background:var(--line)}
+.gf b{font-size:.78rem;line-height:1}.gf small{font-size:.6rem;color:var(--muted);margin-bottom:3px}
+.gf.gI i{background:var(--accent)}.gf.gP i{background:var(--fg);opacity:.55}.gf.gB i{background:var(--muted);opacity:.5}
+.gf{max-height:none}.gf i{max-height:60px}
+.gf.need{border-color:var(--good);box-shadow:0 0 0 2px var(--good) inset}
+.gf.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.gf.cut::after{content:"✂";position:absolute;top:-2px;font-size:.7rem;color:var(--bad)}
+.box .ctn{border:2px solid var(--accent);border-radius:10px;padding:12px;display:grid;gap:8px}
+.box .ctn>small{color:var(--muted);font-family:var(--mono);font-size:.78rem}
+.box .st{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--sunk);font-size:.9rem}
+.box .st-video{border-left:4px solid var(--accent)}.box .st-audio{border-left:4px solid var(--good)}.box .st-meta,.box .st-data{border-left:4px solid var(--muted)}
+.warn{color:var(--bad)}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.tcard{display:grid;gap:8px;align-content:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;color:var(--fg);text-decoration:none}
+.tcard:hover{border-color:var(--accent)}.tcard p{font-size:.9rem;margin:0}
+.pill{font-size:.72rem;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted);white-space:nowrap}
+#eOrig,#eDec{width:100%;height:auto}
+/* 資安實驗室補充 */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px;align-content:start;min-width:0}
+.card.ok{border-color:var(--good)} .card.no{border-color:var(--bad)}
+.out{font-family:var(--mono);font-size:.84rem;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;min-height:2.6em}
+.good{color:var(--good)} .bad{color:var(--bad)}
+.badge{display:inline-block;border:1.5px solid currentColor;border-radius:999px;padding:2px 12px;font-weight:700;font-size:.9rem}
+input[type=number]{font:inherit;font-size:.92rem;background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:7em}
+button.on{border-color:var(--accent);color:var(--accent)} button.primary.on{color:var(--accent-ink)}
+button:disabled{opacity:.45;cursor:default}
+iframe.sand{width:100%;height:150px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.bitgrid{display:grid;grid-template-columns:5em repeat(8,2.2em);gap:4px;align-items:center;font-family:var(--mono)}
+.bitgrid button{padding:4px 0}.bitgrid span{text-align:center}
+.hx{display:flex;flex-wrap:wrap;gap:3px;font-family:var(--mono);font-size:.82rem}
+.hx i{font-style:normal;padding:0 3px;border-radius:4px;background:var(--sunk)}
+.hx i.diff{background:var(--accent);color:var(--accent-ink)}
+.freq{display:grid;grid-template-columns:repeat(26,minmax(0,1fr));gap:2px;align-items:end;height:90px}
+.freq i{display:block;background:var(--accent);border-radius:2px 2px 0 0;min-height:1px}
+.freqlab{display:grid;grid-template-columns:repeat(26,minmax(0,1fr));gap:2px;font:.62rem var(--mono);text-align:center;color:var(--muted)}
+.tl{position:relative;display:grid;gap:8px}
+.tl .seg-bar{height:22px;border-radius:6px;font-size:.74rem;padding:0 8px;line-height:22px;white-space:nowrap;color:var(--accent-ink);overflow:hidden}
+.steps{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.steps li{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--sunk);opacity:.35}
+.steps li.on{opacity:1;border-color:var(--accent)}
+table.tb td{white-space:normal}
+table.tb td:first-child{min-width:5.5em}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <span class="brand">資安 1<span class="acc">／</span>密碼學實驗室</span>
+  <nav id="nav">
+    <a href="#cia">CIA</a><a href="#hash">雜湊</a><a href="#salt">密碼儲存</a><span class="sep">｜</span>
+    <a href="#classic">古典密碼</a><a href="#aes">AES-GCM</a><a href="#dh">DH</a><a href="#rsa">RSA</a><a href="#tls">HTTPS</a><span class="sep">｜</span>
+    <a href="#shor">量子威脅</a><a href="#lwe">格密碼</a><a href="#mosca">遷移時程</a><a href="#check">檢核</a>
+  </nav>
+  <button class="ghost theme" id="themeBtn" type="button" aria-label="切換深色／淺色">☾ 深色</button>
+</div></header>
+
+<main class="wrap">
+  <div class="hero">
+    <span class="eyebrow">計算機概論・電腦網路與安全・第 1 章</span>
+    <h1>今天被錄下的密文，<span class="acc">以後</span>可能被解開</h1>
+    <p class="lede">從 CIA 三要素走到後量子密碼。每一節先猜結果，再動手改參數驗證。AES、SHA-256、PBKDF2 用瀏覽器內建的密碼函式實際計算；RSA、DH、量子與格密碼是刻意縮小的教學模型，不能拿去保護真資料。</p>
+    <div class="views">
+      <div><b>先猜</b><span>改參數之前，先說出你預期會發生什麼</span></div>
+      <div><b>再做</b><span>看實際結果和預期差在哪裡</span></div>
+      <div><b class="acc">最後解釋</b><span>用自己的話講給隔壁同學聽</span></div>
+    </div>
+    <p class="muted">講義：<a href="https://hackmd.io/@wiimax/BJ00tC-dlg">第 1 章 HackMD</a>　·　下一個實驗室：<a href="../security-defense-lab/">攻防與 AI 資安</a>　·　請勿輸入真實密碼或個資</p>
+  </div>
+
+  <section class="bench" id="cia">
+    <div class="bench-head"><h2>這個事件破壞了什麼</h2><p class="q">機密性、完整性、可用性。選最主要被破壞的一項。</p><p class="mono muted" id="ciaScore"></p></div>
+    <div class="qz" id="ciaBox"></div>
+  </section>
+
+  <section class="bench" id="hash">
+    <div class="bench-head"><h2>編碼可以還原，雜湊不行</h2><p class="q">改一個字，看 Base64 和 SHA-256 各變多少。</p></div>
+    <div class="cols">
+      <div class="ctrl">
+        <label>訊息 A<input type="text" id="hA" value="轉帳 100 元給小明"></label>
+        <label>訊息 B<input type="text" id="hB" value="轉帳 900 元給小明"></label>
+        <div class="try"><b>試試看</b>　讓 B 只和 A 差一個空白。Base64 大半相同，SHA-256 呢？</div>
+      </div>
+      <div class="stage">
+        <div><span class="eyebrow">Base64（A）</span><pre class="out" id="hB64"></pre><div class="row"><button type="button" id="hDec">解碼回原文</button><span id="hDecOut"></span></div></div>
+        <div><span class="eyebrow">SHA-256（A）</span><div class="hx" id="hHa"></div></div>
+        <div><span class="eyebrow">SHA-256（B，橘色是和 A 不同的位元組）</span><div class="hx" id="hHb"></div></div>
+        <div class="stats"><div class="stat"><div class="v acc" id="hBits">—</div><div class="k">256 個位元中不同的數目</div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bench" id="salt">
+    <div class="bench-head"><h2>兩個人用同一組密碼</h2><p class="q">比較「只做一次雜湊」和「加鹽、刻意變慢」。瀏覽器沒有 scrypt，這裡用 PBKDF2-SHA256 示範同一個觀念。</p></div>
+    <div class="cols">
+      <div class="ctrl">
+        <label>示範用密碼（不要用你的真密碼）<input type="text" id="sPw" value="ji3g4au4a83"></label>
+        <label><span class="lab"><span>PBKDF2 迭代次數</span><span class="mono" id="sItV"></span></span><input type="range" id="sIt" min="1" max="600" value="600"></label>
+        <button type="button" class="primary" id="sRun">註冊小明和小華</button>
+      </div>
+      <div class="stage">
+        <div class="tablewrap"><table class="tb"><thead><tr><th>帳號</th><th>只做 SHA-256</th><th>鹽值</th><th>PBKDF2 結果</th></tr></thead><tbody id="sBody"></tbody></table></div>
+        <div class="stats"><div class="stat"><div class="v" id="sMs">—</div><div class="k">本機算一次 PBKDF2 的時間</div></div></div>
+        <p class="muted">攻擊者每猜一次都要付這個時間。600 這一格代表 600,000 次，是 OWASP 對 PBKDF2-SHA256 的建議量級。</p>
+      </div>
+    </div>
+    <div class="cols" style="margin-top:20px">
+      <div class="ctrl">
+        <label><span class="lab"><span>密碼長度</span><span class="mono" id="gLenV"></span></span><input type="range" id="gLen" min="4" max="20" value="8"></label>
+        <label>字元種類<select id="gSet"><option value="10">只有數字（10）</option><option value="26">小寫字母（26）</option><option value="62" selected>大小寫＋數字（62）</option><option value="94">再加符號（94）</option></select></label>
+        <label>假設攻擊速度<select id="gRate"><option value="1e11">快雜湊：每秒 1000 億次</option><option value="1e4">慢雜湊：每秒 1 萬次</option></select></label>
+      </div>
+      <div class="stage"><div class="stat"><div class="v acc" id="gOut"></div><div class="k">隨機密碼全部試完所需時間（速度是假設值）</div></div><p class="muted">只適用於隨機產生的密碼。字典裡的密碼，再長也很快被猜到。</p></div>
+    </div>
+  </section>
+
+  <section class="bench" id="classic">
+    <div class="bench-head"><h2>凱撒法為什麼擋不住人</h2><p class="q">位移只有 25 種；字母出現的形狀也原封不動搬過去。</p></div>
+    <div class="cols">
+      <div class="ctrl">
+        <label>明文（英文）<input type="text" id="cIn" value="ATTACK AT DAWN"></label>
+        <label><span class="lab"><span>往前移</span><span class="mono" id="cKV"></span></span><input type="range" id="cK" min="1" max="25" value="3"></label>
+        <button type="button" id="cBrute">暴力嘗試 25 種位移</button>
+      </div>
+      <div class="stage">
+        <pre class="out" id="cOut"></pre>
+        <span class="eyebrow">密文字母頻率</span><div class="freq" id="cFreq"></div><div class="freqlab" id="cLab"></div>
+        <pre class="out" id="cBruteOut" hidden></pre>
+      </div>
+    </div>
+    <h3 style="margin-top:28px">XOR：同一把金鑰做兩次就還原</h3>
+    <div class="stage" style="overflow-x:auto">
+      <div class="bitgrid" id="xor"></div>
+      <p class="muted">點「明文」和「金鑰」的位元切換 0／1。最後一列一定等於明文。</p>
+    </div>
+  </section>
+
+  <section class="bench" id="aes">
+    <div class="bench-head"><h2>AES-GCM：被改一個位元就拒絕解密</h2><p class="q">256 位元金鑰由瀏覽器即時產生。先加密，再動手破壞密文。</p></div>
+    <div class="cols">
+      <div class="ctrl">
+        <label>明文<input type="text" id="aIn" value="期末成績：95"></label>
+        <button type="button" class="primary" id="aEnc">加密</button>
+        <button type="button" id="aFlip" disabled>翻轉密文 1 個位元</button>
+        <button type="button" id="aDec" disabled>解密</button>
+      </div>
+      <div class="stage">
+        <div><span class="eyebrow">密文＋驗證標籤</span><div class="hx" id="aCt"></div></div>
+        <pre class="out" id="aOut">尚未加密</pre>
+      </div>
+    </div>
+    <div class="try" style="margin-top:18px"><b>重複使用 nonce 會怎樣</b>　<button type="button" id="aReuse">用同一個 nonce 加密兩則訊息</button><pre class="out" id="aReuseOut" style="margin-top:8px">兩份密文做 XOR，看會洩漏什麼。</pre></div>
+  </section>
+
+  <section class="bench" id="dh">
+    <div class="bench-head"><h2>Diffie-Hellman：喊給全教室聽，也能約出秘密</h2><p class="q">公開值 p=467、g=2。可以請兩位同學各想一個秘密數字。</p></div>
+    <div class="cols">
+      <div class="ctrl">
+        <label><span class="lab"><span>甲的秘密 a</span><span class="mono" id="dAV"></span></span><input type="range" id="dA" min="2" max="232" value="57"></label>
+        <label><span class="lab"><span>乙的秘密 b</span><span class="mono" id="dBV"></span></span><input type="range" id="dB" min="2" max="232" value="141"></label>
+        <button type="button" id="dEve">扮演竊聽者：硬猜 a</button>
+      </div>
+      <div class="stage">
+        <pre class="out" id="dOut"></pre>
+        <pre class="out" id="dEveOut">竊聽者只看得到 p、g、A、B。</pre>
+        <p class="muted">p 只有 467，所以猜得出來。實際使用的數字大到無法窮舉；但量子電腦的 Shor 演算法能有效解這類問題。DH 本身也不驗證對方是誰。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="bench" id="rsa">
+    <div class="bench-head"><h2>RSA：加密和簽章各用哪把鑰匙</h2><p class="q">教科書版本，沒有填充，數字很小，只供理解。</p></div>
+    <div class="cols">
+      <div class="ctrl">
+        <label>質數 p<select id="rP"></select></label>
+        <label>質數 q<select id="rQ"></select></label>
+        <label>公開指數 e<select id="rE"></select></label>
+        <label>明文數字 m<input type="number" id="rM" value="45" min="2"></label>
+      </div>
+      <div class="stage">
+        <pre class="out" id="rOut"></pre>
+        <div class="row"><button type="button" id="rTamper">簽章後竄改訊息</button></div>
+        <pre class="out" id="rSig"></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="bench" id="tls">
+    <div class="bench-head"><h2>HTTPS 把前面的零件接起來</h2><p class="q">逐步按下一步，每一步說出它用到哪個工具、擋住什麼攻擊。</p></div>
+    <div class="row" style="margin-bottom:12px"><button type="button" class="primary" id="tNext">下一步</button><button type="button" id="tReset">重來</button></div>
+    <ol class="steps" id="tSteps">
+      <li><b>ClientHello</b>　瀏覽器送出支援的演算法和臨時公鑰（金鑰交換：X25519＋ML-KEM）。</li>
+      <li><b>ServerHello</b>　網站回覆選定的演算法和它的臨時公鑰。雙方各自算出相同秘密。</li>
+      <li><b>憑證</b>　CA 簽過的「這把公鑰屬於這個網域」。瀏覽器用內建根憑證驗證。</li>
+      <li><b>簽章</b>　網站用私鑰簽署握手內容，證明它真的持有憑證那把私鑰，擋中間人。</li>
+      <li><b>對稱加密</b>　之後的資料用 AES-GCM 或 ChaCha20-Poly1305，快且能偵測竄改。</li>
+    </ol>
+  </section>
+
+  <div class="part"><b>後量子密碼</b><span>威脅在哪裡、新數學長什麼樣、什麼時候要換</span></div>
+
+  <section class="bench" id="shor">
+    <div class="bench-head"><h2>分解質因數，等於找循環週期</h2><p class="q">a^x mod N 會循環。知道週期就能分解 N。傳統電腦找大數週期很慢，量子電腦的 Shor 演算法很快。下面用一般電腦示範小數字。</p></div>
+    <div class="cols">
+      <div class="ctrl">
+        <label>要分解的 N<select id="qN"><option>15</option><option>21</option><option>35</option><option selected>77</option><option>143</option><option>221</option></select></label>
+        <label>挑一個 a<select id="qA"></select></label>
+      </div>
+      <div class="stage"><pre class="out" id="qSeq"></pre><pre class="out" id="qRes"></pre></div>
+    </div>
+  </section>
+
+  <section class="bench" id="lwe">
+    <div class="bench-head"><h2>格密碼的直覺：故意加雜訊</h2><p class="q">ML-KEM 建立在「帶雜訊的線性方程組很難解」之上。這是極度簡化的單一位元版本（q=97，4 個未知數）。</p></div>
+    <div class="cols">
+      <div class="ctrl">
+        <div class="seg" id="lBit"><button type="button" data-v="0">傳送 0</button><button type="button" data-v="1" class="on">傳送 1</button></div>
+        <label><span class="lab"><span>雜訊上限 ±</span><span class="mono" id="lEV"></span></span><input type="range" id="lE" min="0" max="20" value="1"></label>
+        <button type="button" class="primary" id="lRun">產生金鑰並加密</button>
+        <button type="button" id="lMany">連做 500 次</button>
+        <div class="try"><b>試試看</b>　雜訊 0 時，攻擊者用高斯消去法就能解出秘密。雜訊太大時，連收件人也解錯。</div>
+      </div>
+      <div class="stage"><pre class="out" id="lOut">按「產生金鑰並加密」。</pre><pre class="out" id="lStat"></pre></div>
+    </div>
+  </section>
+
+  <section class="bench" id="mosca">
+    <div class="bench-head"><h2>你的資料來得及嗎：Mosca 不等式</h2><p class="q">保密年數 X ＋ 遷移年數 Y 大於「可破解密碼的量子電腦出現前年數」Z，就太晚了。Z 沒有人知道，請討論你的假設。</p></div>
+    <div class="cols">
+      <div class="ctrl">
+        <div class="seg" id="mPre"><button type="button" data-x="30" data-y="7">病歷</button><button type="button" data-x="10" data-y="5">金融合約</button><button type="button" data-x="0" data-y="3">一次性驗證碼</button><button type="button" data-x="15" data-y="10">工控設備</button></div>
+        <label><span class="lab"><span>X 資料需保密</span><span class="mono" id="mXV"></span></span><input type="range" id="mX" min="0" max="50" value="30"></label>
+        <label><span class="lab"><span>Y 完成遷移</span><span class="mono" id="mYV"></span></span><input type="range" id="mY" min="1" max="20" value="7"></label>
+        <label><span class="lab"><span>Z 量子電腦出現（假設）</span><span class="mono" id="mZV"></span></span><input type="range" id="mZ" min="3" max="40" value="12"></label>
+      </div>
+      <div class="stage"><div class="tl" id="mBar"></div><p id="mOut"></p>
+        <div class="tablewrap"><table class="tb"><thead><tr><th>時間點</th><th>事項</th></tr></thead><tbody>
+          <tr><td>2024-08</td><td>NIST 發布 FIPS 203（ML-KEM）、204（ML-DSA）、205（SLH-DSA）</td></tr>
+          <tr><td>2026-06</td><td>金管會發布金融業後量子密碼遷移參考指引</td></tr>
+          <tr><td>2029</td><td>Google、Cloudflare 宣布的遷移目標年</td></tr>
+          <tr><td>2030 後</td><td>NIST IR 8547：RSA、ECDSA、EdDSA 等列為不建議</td></tr>
+          <tr><td>2035 後</td><td>NIST IR 8547：禁用</td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+    <div class="stage" style="margin-top:18px"><span class="eyebrow">代價：公鑰與簽章變大（bytes）</span><div class="bars" id="mSize"></div></div>
+  </section>
+
+  <section class="bench" id="check">
+    <div class="bench-head"><h2>做完實驗，檢查一下</h2><p class="mono muted" id="qzScore"></p></div>
+    <div class="qz" id="qzBox"></div>
+    <div class="try" style="margin-top:18px"><b>課後</b>　用 <code>openssl s_client -connect cloudflare.com:443 -groups X25519MLKEM768</code> 檢查三個網站（需 OpenSSL 3.5 以上），記錄協商到的群組。</div>
+  </section>
+</main>
+<footer><div class="wrap"><div class="links"><a href="https://hackmd.io/@wiimax/BJ00tC-dlg">第 1 章講義</a><a href="https://hackmd.io/djCEw1HsTgSqtxXTVY7y9g">第 2 章講義</a><a href="https://csrc.nist.gov/projects/post-quantum-cryptography">NIST PQC</a><a href="https://csrc.nist.gov/pubs/ir/8547/final">NIST IR 8547</a></div></div></footer>
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+/* 情境卡：items = [{q, opts:[...], a: 正解索引, why}]，回傳計分 */
+function cards(box, items, scoreEl) {
+  let right = 0, done = 0;
+  box.innerHTML = '';
+  items.forEach(it => {
+    const c = el('div', 'qcard', `<div>${it.q}</div><div class="opts"></div><div class="fb" aria-live="polite"></div>`);
+    it.opts.forEach((o, i) => {
+      const b = el('button', '', o);
+      b.type = 'button';
+      b.onclick = () => {
+        if (c.dataset.done) return;
+        c.dataset.done = 1; done++;
+        const ok = i === it.a; if (ok) right++;
+        b.classList.add(ok ? 'right' : 'wrong');
+        c.querySelectorAll('.opts button')[it.a].classList.add('right');
+        c.querySelector('.fb').textContent = (ok ? '答對。' : '再想想。') + it.why;
+        if (scoreEl) scoreEl.textContent = `已作答 ${done}/${items.length}，答對 ${right}`;
+      };
+      c.querySelector('.opts').append(b);
+    });
+    box.append(c);
+  });
+  if (scoreEl) scoreEl.textContent = `已作答 0/${items.length}`;
+}
+
+/* 主題切換與導覽高亮 */
+(() => {
+  const root = document.documentElement, darkQ = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : darkQ.matches;
+  const label = () => $('#themeBtn').textContent = isDark() ? '☀ 淺色' : '☾ 深色';
+  try { const t = localStorage.getItem('sec-theme'); if (t) root.dataset.theme = t; } catch (e) {}
+  $('#themeBtn').onclick = () => { const t = isDark() ? 'light' : 'dark'; root.dataset.theme = t; try { localStorage.setItem('sec-theme', t); } catch (e) {} label(); };
+  label();
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) $$('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), {rootMargin: '-40% 0px -55% 0px'});
+  $$('section.bench').forEach(s => io.observe(s));
+})();
+
+const enc = new TextEncoder(), dec = new TextDecoder();
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0'));
+const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+const modpow = (b, e, m) => { let r = 1n; b = BigInt(b) % BigInt(m); e = BigInt(e); m = BigInt(m); while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; } return Number(r); };
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+
+/* CIA */
+const C = ['機密性', '完整性', '可用性'];
+cards($('#ciaBox'), [
+  {q: '健保資料庫被整批下載', opts: C, a: 0, why: '沒授權的人看到了資料。'},
+  {q: '駭客把學校首頁換成自己的圖', opts: C, a: 1, why: '內容被未授權修改。'},
+  {q: '選課系統被大量流量灌爆', opts: C, a: 2, why: '需要用的時候用不到。'},
+  {q: '成績資料庫裡的 59 被改成 95', opts: C, a: 1, why: '資料遭竄改。'},
+  {q: '公司檔案被勒索軟體加密打不開', opts: C, a: 2, why: '主要是無法使用；若同時被偷走，機密性也受損。'},
+  {q: '同事偷拍未發表的產品原型上傳', opts: C, a: 0, why: '機密外流。'},
+], $('#ciaScore'));
+
+/* 雜湊 */
+async function hashUpd() {
+  const a = $('#hA').value, b = $('#hB').value;
+  $('#hB64').textContent = btoa(String.fromCharCode(...enc.encode(a)));
+  $('#hDecOut').textContent = '';
+  const [x, y] = await Promise.all([sha(a), sha(b)]);
+  if (a !== $('#hA').value || b !== $('#hB').value) return;
+  $('#hHa').innerHTML = hex(x).map(h => `<i>${h}</i>`).join('');
+  $('#hHb').innerHTML = hex(y).map((h, i) => `<i class="${x[i] !== y[i] ? 'diff' : ''}">${h}</i>`).join('');
+  $('#hBits').textContent = x.reduce((n, v, i) => n + (v ^ y[i]).toString(2).split('1').length - 1, 0);
+}
+$('#hA').oninput = $('#hB').oninput = hashUpd;
+$('#hDec').onclick = () => $('#hDecOut').textContent = '→ ' + dec.decode(Uint8Array.from(atob($('#hB64').textContent), c => c.charCodeAt(0)));
+hashUpd();
+
+/* 加鹽 */
+const iters = () => +$('#sIt').value * 1000;
+const itLab = () => $('#sItV').textContent = iters().toLocaleString();
+$('#sIt').oninput = itLab; itLab();
+$('#sRun').onclick = async () => {
+  const pw = $('#sPw').value, btn = $('#sRun'); btn.disabled = true;
+  const key = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const plain = hex(await sha(pw)).join('').slice(0, 20) + '…';
+  const rows = []; let ms = 0;
+  for (const name of ['小明', '小華']) {
+    const salt = rnd(8), t = performance.now();
+    const out = await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iters()}, key, 256);
+    ms += performance.now() - t;
+    rows.push(`<tr><td>${name}</td><td class="mono">${plain}</td><td class="mono">${hex(salt).join('')}</td><td class="mono">${hex(out).join('').slice(0, 20)}…</td></tr>`);
+  }
+  $('#sBody').innerHTML = rows.join('');
+  $('#sMs').textContent = (ms / 2).toFixed(0) + ' ms';
+  btn.disabled = false;
+};
+function human(s) {
+  if (s < 1) return '不到 1 秒';
+  for (const [u, n] of [['秒', 60], ['分鐘', 60], ['小時', 24], ['天', 365]]) { if (s < n) return s.toFixed(1) + ' ' + u; s /= n; }
+  return s < 1e4 ? s.toFixed(1) + ' 年' : s.toExponential(1) + ' 年';
+}
+function guess() {
+  $('#gLenV').textContent = $('#gLen').value + ' 字';
+  $('#gOut').textContent = human(Math.pow(+$('#gSet').value, +$('#gLen').value) / +$('#gRate').value);
+}
+$('#gLen').oninput = $('#gSet').onchange = $('#gRate').onchange = guess; guess();
+
+/* 凱撒 */
+const shift = (s, k) => s.toUpperCase().replace(/[A-Z]/g, c => String.fromCharCode((c.charCodeAt(0) - 65 - k + 26) % 26 + 65));
+const A2Z = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+$('#cLab').innerHTML = A2Z.map(c => `<span>${c}</span>`).join('');
+function caesar() {
+  const k = +$('#cK').value, out = shift($('#cIn').value, k);
+  $('#cKV').textContent = k + ' 位'; $('#cOut').textContent = out;
+  const n = A2Z.map(c => out.split(c).length - 1), max = Math.max(1, ...n);
+  $('#cFreq').innerHTML = n.map(v => `<i style="height:${v / max * 100}%"></i>`).join('');
+  $('#cBruteOut').hidden = true;
+}
+$('#cIn').oninput = $('#cK').oninput = caesar; caesar();
+$('#cBrute').onclick = () => {
+  const ct = $('#cOut').textContent, o = $('#cBruteOut'); o.hidden = false;
+  o.textContent = Array.from({length: 25}, (_, i) => `移回 ${String(i + 1).padStart(2)}：${shift(ct, 26 - (i + 1))}`).join('\n');
+};
+
+/* XOR */
+const bits = {m: [0,1,1,0,1,0,0,0], k: [1,0,1,0,1,0,1,1]};
+function xor() {
+  const c = bits.m.map((v, i) => v ^ bits.k[i]), back = c.map((v, i) => v ^ bits.k[i]);
+  const btn = (row) => bits[row].map((v, i) => `<button type="button" data-r="${row}" data-i="${i}" aria-label="${row === 'm' ? '明文' : '金鑰'}第 ${i + 1} 位元">${v}</button>`).join('');
+  const txt = a => a.map(v => `<span>${v}</span>`).join('');
+  $('#xor').innerHTML = `<b>明文</b>${btn('m')}<b>金鑰</b>${btn('k')}<b class="acc">密文</b>${txt(c)}<b>金鑰</b>${txt(bits.k)}<b class="good">還原</b>${txt(back)}`;
+  $$('#xor button').forEach(b => b.onclick = () => { bits[b.dataset.r][b.dataset.i] ^= 1; xor(); });
+}
+xor();
+
+/* AES-GCM */
+let aes = null;
+const showCt = () => $('#aCt').innerHTML = hex(aes.ct).map((h, i) => `<i class="${i === aes.flipped ? 'diff' : ''}">${h}</i>`).join('');
+$('#aEnc').onclick = async () => {
+  const key = await crypto.subtle.generateKey({name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
+  const iv = rnd(12);
+  aes = {key, iv, ct: new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, key, enc.encode($('#aIn').value))), flipped: -1};
+  showCt(); $('#aOut').textContent = '已加密。最後 16 bytes 是驗證標籤。';
+  $('#aFlip').disabled = $('#aDec').disabled = false;
+};
+$('#aFlip').onclick = () => { if (aes.flipped >= 0) aes.ct[aes.flipped] ^= 1; aes.flipped = Math.floor(Math.random() * aes.ct.length); aes.ct[aes.flipped] ^= 1; showCt(); $('#aOut').textContent = `第 ${aes.flipped + 1} 個 byte 被改了 1 個位元。按解密看看。`; };
+$('#aDec').onclick = async () => {
+  try { $('#aOut').innerHTML = '<span class="good">解密成功：</span>' + esc(dec.decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: aes.iv}, aes.key, aes.ct))); }
+  catch (e) { $('#aOut').innerHTML = '<span class="bad">驗證失敗，拒絕解密。</span>你拿不到任何明文。'; }
+};
+$('#aReuse').onclick = async () => {
+  const key = await crypto.subtle.generateKey({name: 'AES-GCM', length: 256}, false, ['encrypt']), iv = rnd(12);
+  const p1 = enc.encode('PAY ALICE 100'), p2 = enc.encode('PAY MALLO 999');
+  const [c1, c2] = await Promise.all([p1, p2].map(async p => new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, key, p))));
+  const x = p1.map((_, i) => c1[i] ^ c2[i]), recovered = x.map((v, i) => v ^ p1[i]);
+  $('#aReuseOut').textContent = `密文1 XOR 密文2 = ${hex(x).join(' ')}\n這正好等於 明文1 XOR 明文2。\n攻擊者若知道明文1「PAY ALICE 100」，不需要金鑰就能算出明文2：「${dec.decode(recovered)}」`;
+};
+
+/* DH */
+const P = 467, G = 2;
+function dh() {
+  const a = +$('#dA').value, b = +$('#dB').value, A = modpow(G, a, P), B = modpow(G, b, P);
+  $('#dAV').textContent = a; $('#dBV').textContent = b;
+  $('#dOut').textContent = `甲公開 A = 2^${a} mod 467 = ${A}\n乙公開 B = 2^${b} mod 467 = ${B}\n\n甲計算 B^a mod 467 = ${modpow(B, a, P)}\n乙計算 A^b mod 467 = ${modpow(A, b, P)}   ← 兩邊相同`;
+  $('#dEveOut').textContent = '竊聽者只看得到 p、g、A、B。';
+}
+$('#dA').oninput = $('#dB').oninput = dh; dh();
+$('#dEve').onclick = () => {
+  const A = modpow(G, +$('#dA').value, P), B = modpow(G, +$('#dB').value, P);
+  let x = 1; while (modpow(G, x, P) !== A) x++;
+  $('#dEveOut').textContent = `試了 ${x} 次，找到 x=${x} 使 2^x mod 467 = ${A}\n算出共享秘密 = ${modpow(B, x, P)}`;
+};
+
+/* RSA */
+const primes = [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61];
+$('#rP').innerHTML = primes.map(p => `<option ${p === 7 ? 'selected' : ''}>${p}</option>`).join('');
+$('#rQ').innerHTML = primes.map(p => `<option ${p === 11 ? 'selected' : ''}>${p}</option>`).join('');
+let tampered = false;
+function rsa() {
+  const p = +$('#rP').value, q = +$('#rQ').value, n = p * q, phi = (p - 1) * (q - 1);
+  const es = [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37].filter(e => e < phi && gcd(e, phi) === 1);
+  const old = +$('#rE').value || 17;
+  $('#rE').innerHTML = es.map(e => `<option ${e === old ? 'selected' : ''}>${e}</option>`).join('');
+  const e = +$('#rE').value, m = +$('#rM').value;
+  if (p === q || !es.length) { $('#rOut').textContent = '請選兩個不同的質數（乘積要大一點）。'; $('#rSig').textContent = ''; return; }
+  if (!(Number.isInteger(m) && m >= 2 && m < n)) { $('#rOut').textContent = `m 必須是 2 到 ${n - 1} 的整數。`; $('#rSig').textContent = ''; return; }
+  let d = 1; while (d * e % phi !== 1) d++;
+  const c = modpow(m, e, n), s = modpow(m, d, n), msg = tampered ? (m + 1) % n : m, v = modpow(s, e, n);
+  $('#rOut').textContent = `N = ${p}×${q} = ${n}\nφ(N) = ${phi}\nd = ${d}（因為 ${e}×${d} mod ${phi} = 1）\n公鑰 (${e}, ${n})　私鑰 (${d}, ${n})\n\n加密（用公鑰）c = ${m}^${e} mod ${n} = ${c}\n解密（用私鑰）m = ${c}^${d} mod ${n} = ${modpow(c, d, n)}`;
+  $('#rSig').innerHTML = `簽章（用私鑰）s = ${m}^${d} mod ${n} = ${s}\n收到的訊息 = ${msg}\n驗章（用公鑰）s^${e} mod ${n} = ${v}\n` + (v === msg ? '<span class="good">相符，驗章通過</span>' : '<span class="bad">不相符，訊息被改過</span>');
+}
+['#rP', '#rQ', '#rE'].forEach(s => $(s).onchange = () => { tampered = false; rsa(); });
+$('#rM').oninput = () => { tampered = false; rsa(); };
+$('#rTamper').onclick = () => { tampered = !tampered; $('#rTamper').textContent = tampered ? '還原訊息' : '簽章後竄改訊息'; rsa(); };
+rsa();
+
+/* TLS */
+let step = 0;
+const tls = () => $$('#tSteps li').forEach((li, i) => li.classList.toggle('on', i < step));
+$('#tNext').onclick = () => { step = Math.min(step + 1, 5); tls(); };
+$('#tReset').onclick = () => { step = 0; tls(); };
+
+/* 週期與分解 */
+function qa() {
+  const N = +$('#qN').value;
+  const list = Array.from({length: N - 3}, (_, i) => i + 2).filter(a => gcd(a, N) === 1);
+  $('#qA').innerHTML = list.map(a => `<option>${a}</option>`).join('');
+  shor();
+}
+function shor() {
+  const N = +$('#qN').value, a = +$('#qA').value, seq = [];
+  let v = 1; do { v = v * a % N; seq.push(v); } while (v !== 1);
+  const r = seq.length, show = [];
+  for (let i = 0; i < Math.min(r * 3, 48); i++) show.push(seq[i % r]);
+  $('#qSeq').textContent = `${a}^x mod ${N}（x = 1, 2, 3…）\n${show.join(', ')} …\n週期 r = ${r}`;
+  if (r % 2) { $('#qRes').textContent = '週期是奇數，換一個 a 再試。'; return; }
+  const h = modpow(a, r / 2, N);
+  if (h === N - 1) { $('#qRes').textContent = `a^(r/2) mod N = N−1，這個 a 沒用，換一個。`; return; }
+  const f1 = gcd(h - 1, N), f2 = gcd(h + 1, N);
+  $('#qRes').textContent = `a^(r/2) mod N = ${h}\ngcd(${h}−1, ${N}) = ${f1}\ngcd(${h}+1, ${N}) = ${f2}\n→ ${N} = ${f1} × ${N / f1}`;
+}
+$('#qN').onchange = qa; $('#qA').onchange = shor; qa();
+
+/* 迷你 LWE */
+const Q = 97, DIM = 4, M = 8;
+let lbit = 1;
+$$('#lBit button').forEach(b => b.onclick = () => { lbit = +b.dataset.v; $$('#lBit button').forEach(x => x.classList.toggle('on', x === b)); });
+const ri = n => Math.floor(Math.random() * n), mod = x => ((x % Q) + Q) % Q;
+const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+function lweOnce(bit, E) {
+  const s = Array.from({length: DIM}, () => ri(Q));
+  const A = Array.from({length: M}, () => Array.from({length: DIM}, () => ri(Q)));
+  const b = A.map(row => mod(dot(row, s) + ri(2 * E + 1) - E));
+  const pick = Array.from({length: M}, () => ri(2)); if (!pick.includes(1)) pick[ri(M)] = 1;
+  const u = Array.from({length: DIM}, (_, j) => mod(A.reduce((t, row, i) => t + pick[i] * row[j], 0)));
+  const v = mod(dot(pick, b) + bit * Math.floor(Q / 2));
+  const d = mod(v - dot(u, s));
+  const got = (d > Q / 4 && d < 3 * Q / 4) ? 1 : 0;
+  return {s, A, b, u, v, d, got};
+}
+const eLab = () => $('#lEV').textContent = $('#lE').value;
+$('#lE').oninput = eLab; eLab();
+$('#lRun').onclick = () => {
+  const r = lweOnce(lbit, +$('#lE').value);
+  $('#lOut').innerHTML = `秘密金鑰 s = [${r.s}]\n公開金鑰（A, b = A·s + 雜訊）前 3 列：\n` + r.A.slice(0, 3).map((row, i) => `  [${row.join(', ')}] → ${r.b[i]}`).join('\n') +
+    `\n\n密文 u = [${r.u}]　v = ${r.v}\n收件人算 v − u·s mod 97 = ${r.d}\n靠近 0 判為 0，靠近 48 判為 1 → 解出 ${r.got} ` + (r.got === lbit ? '<span class="good">正確</span>' : '<span class="bad">解錯</span>');
+};
+$('#lMany').onclick = () => {
+  const E = +$('#lE').value; let bad = 0;
+  for (let i = 0; i < 500; i++) { const bit = ri(2); if (lweOnce(bit, E).got !== bit) bad++; }
+  $('#lStat').textContent = `雜訊 ±${E}：500 次中解錯 ${bad} 次（${(bad / 5).toFixed(1)}%）`;
+};
+
+/* Mosca */
+function mosca() {
+  const x = +$('#mX').value, y = +$('#mY').value, z = +$('#mZ').value, max = Math.max(x + y, z);
+  $('#mXV').textContent = x + ' 年'; $('#mYV').textContent = y + ' 年'; $('#mZV').textContent = z + ' 年後';
+  const bar = (w, ml, color, t) => `<div class="seg-bar" style="width:${w / max * 100}%;margin-left:${ml / max * 100}%;background:${color}">${t}</div>`;
+  $('#mBar').innerHTML = bar(y, 0, 'var(--muted)', 'Y 遷移') + bar(x, y, 'var(--accent)', 'X 仍需保密') + bar(z, 0, 'var(--good)', 'Z 之前還安全');
+  const late = x + y > z;
+  $('#mOut').innerHTML = `<span class="badge ${late ? 'bad' : 'good'}">X＋Y = ${x + y} ${late ? '＞' : '≤'} Z = ${z}</span>　` + (late ? `有 ${x + y - z} 年的曝險期，現在就要開始。` : '在這個假設下還有餘裕。Z 若提早，結論會翻轉。');
+}
+['#mX', '#mY', '#mZ'].forEach(s => $(s).oninput = mosca);
+$$('#mPre button').forEach(b => b.onclick = () => { $('#mX').value = b.dataset.x; $('#mY').value = b.dataset.y; mosca(); });
+mosca();
+$('#mSize').innerHTML = [['X25519 公鑰', 32], ['ML-KEM-768 公鑰', 1184], ['ML-KEM-768 密文', 1088], ['Ed25519 簽章', 64], ['ML-DSA-65 簽章', 3309]]
+  .map(([n, v]) => `<div class="br" style="grid-template-columns:10em minmax(0,1fr) 5em"><span>${n}</span><div class="bar"><i style="width:${v / 3309 * 100}%"></i></div><span class="mono">${v}</span></div>`).join('');
+
+/* 檢核 */
+cards($('#qzBox'), [
+  {q: '傳機密檔給同學，用哪把金鑰加密？', opts: ['我的私鑰', '同學的公鑰', '我的公鑰'], a: 1, why: '只有同學的私鑰能解。實務上用它保護臨時對稱金鑰。'},
+  {q: '資料庫存密碼的做法？', opts: ['Base64', '單次 SHA-256', '加鹽＋scrypt／Argon2id'], a: 2, why: '要有鹽值，而且要慢。'},
+  {q: '只用 AES-CBC、不加 MAC，缺什麼？', opts: ['機密性', '完整性保護', '速度'], a: 1, why: '密文被改不一定會被發現，所以用 AEAD。'},
+  {q: '量子電腦對哪一類威脅最大？', opts: ['AES-256', 'SHA-256', 'RSA 與橢圓曲線'], a: 2, why: 'Shor 演算法直接破壞其數學基礎。'},
+  {q: 'ML-KEM 的用途？', opts: ['金鑰建立', '數位簽章', '密碼儲存'], a: 0, why: '簽章是 ML-DSA、SLH-DSA。'},
+  {q: 'PQC 需要量子電腦才能跑嗎？', opts: ['需要', '不需要'], a: 1, why: '它在一般電腦上執行。量子金鑰分發是另一回事。'},
+  {q: '網站有鎖頭代表什麼？', opts: ['網站可信任', '傳輸有加密且憑證與網域相符'], a: 1, why: '釣魚網站也能有 HTTPS。'},
+  {q: '混合模式（X25519＋ML-KEM）的好處？', opts: ['比較快', '其中一個沒被破就仍安全'], a: 1, why: '遷移期的保險。'},
+], $('#qzScore'));
+</script>
+</body>
+</html>

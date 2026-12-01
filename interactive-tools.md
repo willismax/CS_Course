@@ -169,6 +169,28 @@ permalink: /interactive-tools/
 
 ## 🔐 資訊安全
 
+### 🔑 密碼學實驗室
+<div style="background: linear-gradient(135deg, #0f8a6c 0%, #0b6b55 100%); padding: 20px; border-radius: 10px; color: white; margin: 20px 0;">
+  <h4 style="color: white; margin-top: 0;">功能特色</h4>
+  <ul style="color: white;">
+    <li>瀏覽器實際計算 SHA-256、PBKDF2、AES-GCM</li>
+    <li>動手操作 Diffie-Hellman、RSA 簽章與 HTTPS 握手步驟</li>
+    <li>量子威脅、迷你格密碼與後量子遷移時程計算</li>
+  </ul>
+  <a href="../security-crypto-lab/" style="display: inline-block; padding: 10px 20px; background: white; color: #0b6b55; text-decoration: none; border-radius: 5px; font-weight: 600; margin-top: 10px;">🚀 開始使用</a>
+</div>
+
+### 🤖 攻防與 AI 資安實驗室
+<div style="background: linear-gradient(135deg, #7b3fb5 0%, #5b2a8c 100%); padding: 20px; border-radius: 10px; color: white; margin: 20px 0;">
+  <h4 style="color: white; margin-top: 0;">功能特色</h4>
+  <ul style="color: white;">
+    <li>XSS 隔離沙箱、SQL 注入與防火牆規則模擬</li>
+    <li>深偽詐騙情境與 AI 代理提示注入模擬</li>
+    <li>事件應變桌上演練與威脅建模表</li>
+  </ul>
+  <a href="../security-defense-lab/" style="display: inline-block; padding: 10px 20px; background: white; color: #5b2a8c; text-decoration: none; border-radius: 5px; font-weight: 600; margin-top: 10px;">🚀 開始使用</a>
+</div>
+
 ### 🛡️ XSS 安全演示
 <div style="background: linear-gradient(135deg, #e53e3e 0%, #c53030 100%); padding: 20px; border-radius: 10px; color: white; margin: 20px 0;">
   <h4 style="color: white; margin-top: 0;">功能特色</h4>
