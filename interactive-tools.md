@@ -176,6 +176,7 @@ permalink: /interactive-tools/
     <li>凱撒轉盤、XOR 位元方塊、鎖與鑰匙、DH 混色，用 3D 比喻看懂加密</li>
     <li>模數時鐘看懂 RSA 與量子電腦如何找週期</li>
     <li>格點與雜訊直觀理解後量子 ML-KEM，雜湊雪崩看 256 位元翻轉</li>
+    <li>區塊鏈主題：雜湊鏈、挖礦、分散式共識、橢圓曲線錢包、以太坊權益證明</li>
     <li>Python 程式碼逐行同步，每個場景附預測題</li>
   </ul>
   <a href="../crypto-3d-lab/" style="display: inline-block; padding: 10px 20px; background: white; color: #4a35b8; text-decoration: none; border-radius: 5px; font-weight: 600; margin-top: 10px;">🚀 開始使用</a>
