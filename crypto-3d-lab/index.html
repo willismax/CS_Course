@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>加密演算法 3D 實驗室</title>
-<meta name="description" content="用 3D 轉盤、位元方塊、鎖與鑰匙、混色、模數時鐘與格點，直觀理解凱撒、XOR、對稱與非對稱加密、Diffie-Hellman、RSA、後量子格密碼與雜湊，附 Python 程式碼逐行同步。">
+<meta name="description" content="用 3D 轉盤、位元方塊、鎖與鑰匙、混色、模數時鐘與格點，直觀理解凱撒、XOR、對稱與非對稱加密、Diffie-Hellman、RSA、後量子格密碼、雜湊，以及區塊鏈、比特幣挖礦、分散式共識、橢圓曲線錢包與以太坊權益證明，附 Python 程式碼逐行同步。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
@@ -348,6 +348,33 @@ function modpow(b, e, m){ let r = 1n; b = BigInt(b) % BigInt(m); e = BigInt(e); 
 function modinv(a, m){ let [t, nt, r, nr] = [0, 1, m, a % m]; while (nr){ const q = Math.floor(r / nr); [t, nt] = [nt, t - q * nt]; [r, nr] = [nr, r - q * nr]; } return (t + m) % m; }
 const bits8 = v => v.toString(2).padStart(8, '0');
 
+/* ---------- 純 JS 的 SHA-256（不依賴 crypto.subtle，離線或非安全環境也能算） ---------- */
+const SHA_K = [], SHA_H0 = [];
+(() => { let n = 2, c = 0; while (c < 64){ let p = true; for (let i = 2; i * i <= n; i++) if (n % i === 0){ p = false; break; } if (p){ if (c < 8) SHA_H0.push(Math.floor((Math.pow(n, .5) % 1) * 2 ** 32)); SHA_K.push(Math.floor((Math.pow(n, 1 / 3) % 1) * 2 ** 32)); c++; } n++; } })();
+function sha256b(bytes){
+  bytes = Array.from(bytes); const l = bytes.length * 8;
+  bytes.push(0x80); while (bytes.length % 64 !== 56) bytes.push(0);
+  for (let i = 7; i >= 0; i--) bytes.push(i >= 4 ? 0 : (l >>> (i * 8)) & 255);
+  const h = SHA_H0.slice(), w = new Array(64), rot = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let o = 0; o < bytes.length; o += 64){
+    for (let i = 0; i < 16; i++) w[i] = (bytes[o + 4 * i] << 24 | bytes[o + 4 * i + 1] << 16 | bytes[o + 4 * i + 2] << 8 | bytes[o + 4 * i + 3]) >>> 0;
+    for (let i = 16; i < 64; i++){ const s0 = rot(w[i - 15], 7) ^ rot(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = rot(w[i - 2], 17) ^ rot(w[i - 2], 19) ^ (w[i - 2] >>> 10); w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0; }
+    let [a, b, c, d, e, f, g, hh] = h;
+    for (let i = 0; i < 64; i++){
+      const S1 = rot(e, 6) ^ rot(e, 11) ^ rot(e, 25), ch = (e & f) ^ (~e & g), t1 = (hh + S1 + ch + SHA_K[i] + w[i]) >>> 0, S0 = rot(a, 2) ^ rot(a, 13) ^ rot(a, 22), mj = (a & b) ^ (a & c) ^ (b & c), t2 = (S0 + mj) >>> 0;
+      hh = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    [a, b, c, d, e, f, g, hh].forEach((v, i) => h[i] = (h[i] + v) >>> 0);
+  }
+  return h.flatMap(v => [v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 255]);
+}
+const toHex = bs => bs.map(v => v.toString(16).padStart(2, '0')).join('');
+const sha256 = str => toHex(sha256b(new TextEncoder().encode(str)));
+const sha256d = str => toHex(sha256b(sha256b(new TextEncoder().encode(str))));   // 比特幣用的「兩次 SHA-256」
+const bitsOfHex = hx => [...hx].flatMap(ch => [...parseInt(ch, 16).toString(2).padStart(4, '0')].map(Number));
+const lzBits = hx => { let n = 0; for (const ch of hx){ const v = parseInt(ch, 16); if (v === 0){ n += 4; continue; } n += Math.clz32(v) - 28; break; } return n; };
+function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
 /* ---------- 顏色 ---------- */
 function readColors(){
   const cs = getComputedStyle(document.documentElement), g = n => new THREE.Color(cs.getPropertyValue(n).trim() || '#888888');
@@ -559,6 +586,12 @@ function renderUI(){
   const stats = S.stats ? S.stats(st.idx, f) : [];
   el.stats.innerHTML = stats.map(s => `<div class="chip stat"><span class="k">${s.k}</span><span class="v">${s.v}</span></div>`).join('');
   markCode();
+}
+function refreshHud(){
+  const f = st.frames[st.idx]; if (!f) return;
+  el.aux.innerHTML = S.aux ? S.aux(st.idx, f) || '' : '';
+  const stats = S.stats ? S.stats(st.idx, f) : [];
+  el.stats.innerHTML = stats.map(s => `<div class="chip stat"><span class="k">${s.k}</span><span class="v">${s.v}</span></div>`).join('');
 }
 function go(i){
   st.idx = clamp(i, 0, st.frames.length - 1);
@@ -1423,27 +1456,6 @@ print(babai(good, T))                      #@compare # 好基底 → ${f(res.fg)
 
 SCENES.push((() => {
   const P = { a:'轉帳 100 元給小明', b:'轉帳 900 元給小明' };
-  /* 純 JS 的 SHA-256（不依賴 crypto.subtle，離線或非安全環境也能算） */
-  const K = [], H0 = [];
-  (() => { let n = 2, c = 0; while (c < 64){ let p = true; for (let i = 2; i * i <= n; i++) if (n % i === 0){ p = false; break; } if (p){ if (c < 8) H0.push(Math.floor((Math.pow(n, .5) % 1) * 2 ** 32)); K.push(Math.floor((Math.pow(n, 1 / 3) % 1) * 2 ** 32)); c++; } n++; } })();
-  function sha256(str){
-    const bytes = [...new TextEncoder().encode(str)], l = bytes.length * 8;
-    bytes.push(0x80); while (bytes.length % 64 !== 56) bytes.push(0);
-    for (let i = 7; i >= 0; i--) bytes.push(i >= 4 ? 0 : (l >>> (i * 8)) & 255);
-    const h = H0.slice(), w = new Array(64), rot = (x, n) => (x >>> n) | (x << (32 - n));
-    for (let o = 0; o < bytes.length; o += 64){
-      for (let i = 0; i < 16; i++) w[i] = (bytes[o + 4 * i] << 24 | bytes[o + 4 * i + 1] << 16 | bytes[o + 4 * i + 2] << 8 | bytes[o + 4 * i + 3]) >>> 0;
-      for (let i = 16; i < 64; i++){ const s0 = rot(w[i - 15], 7) ^ rot(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = rot(w[i - 2], 17) ^ rot(w[i - 2], 19) ^ (w[i - 2] >>> 10); w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0; }
-      let [a, b, c, d, e, f, g, hh] = h;
-      for (let i = 0; i < 64; i++){
-        const S1 = rot(e, 6) ^ rot(e, 11) ^ rot(e, 25), ch = (e & f) ^ (~e & g), t1 = (hh + S1 + ch + K[i] + w[i]) >>> 0, S0 = rot(a, 2) ^ rot(a, 13) ^ rot(a, 22), mj = (a & b) ^ (a & c) ^ (b & c), t2 = (S0 + mj) >>> 0;
-        hh = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
-      }
-      [a, b, c, d, e, f, g, hh].forEach((v, i) => h[i] = (h[i] + v) >>> 0);
-    }
-    return h.map(v => v.toString(16).padStart(8, '0')).join('');
-  }
-  const bitsOfHex = hx => [...hx].flatMap(ch => [...parseInt(ch, 16).toString(2).padStart(4, '0')].map(Number));
   let hexA, hexB, bA, bB, diff, cellsA, cellsB, hA, hB, tA, tB, dirty = true;
   const CELL = .5, GX = 6.4, NB = 256;
 
@@ -1539,6 +1551,606 @@ print(len(a), diff)                              #@diff     # → 256 ${diff}`;
     build, plan, apply, tick, code,
     stats:(i, f) => [{ k:'輸出位元', v:256 }, { k:'不同的位元', v:f.k >= 4 ? diff : '—' }, { k:'比例', v:f.k >= 4 ? (diff / 2.56).toFixed(0) + '%' : '—' }],
     aux:(i, f) => `<span class="pl">A ${hexA}</span>${f.k >= 3 ? `\n<span class="ci">B ${hexB}</span>` : ''}`,
+    recolor(){ rebuild(true); }
+  };
+})());
+
+SCENES.push((() => {
+  const P = { diff:2, t:1, txt:'Bob→Carol 200' };            // t：被竄改的區塊編號（1–3）
+  const DATA = ['創世區塊', 'Alice→Bob 5', 'Bob→Carol 2', 'Carol→Dave 1'];
+  const ZERO = '0'.repeat(64), X = i => (i - 1.5) * 5.9;
+  const ID = (prev, data, nonce) => sha256(`${prev}|${data}|${nonce}`);
+  const okPow = h => h.startsWith('0'.repeat(P.diff));
+  let orig, tam, rem, cost, st = {};
+
+  function mine(prev, data){ let n = 0, h; for (;;){ h = ID(prev, data, n); if (okPow(h)) return { nonce:n, hash:h, tries:n + 1 }; n++; } }
+  function mineFrom(blocks, from){
+    const out = blocks.slice(0, from).map(b => Object.assign({}, b)); let tries = 0;
+    for (let i = from; i < 4; i++){ const prev = i ? out[i - 1].hash : ZERO, m = mine(prev, blocks[i].data); tries += m.tries; out.push({ data:blocks[i].data, prev, nonce:m.nonce, hash:m.hash }); }
+    return { chain:out, tries };
+  }
+  function compute(){
+    orig = mineFrom(DATA.map(d => ({ data:d })), 0).chain;
+    const T = P.t;
+    // 竄改：只改資料，其他欄位原封不動；每個區塊的「實際雜湊」用目前內容重算
+    tam = orig.map((b, i) => Object.assign({}, b, i === T ? { data:P.txt } : {}));
+    tam.forEach((b, i) => { b.calc = ID(b.prev, b.data, b.nonce); });
+    const status = [];
+    let broken = false;
+    tam.forEach((b, i) => {
+      const linkOk = i === 0 || b.prev === tam[i - 1].calc, powOk = okPow(b.calc), selfOk = b.calc === b.hash;
+      if (broken) status.push('rej');
+      else if (!linkOk || !powOk || !selfOk){ status.push('bad'); broken = true; }
+      else status.push('ok');
+    });
+    st = { status };
+    const r = mineFrom(tam, T);
+    rem = r.chain; cost = r.tries;
+    // 重挖後從 T 往後的區塊與原本不同；T 之前不變
+    st.cost = cost; st.affected = 4 - T;
+  }
+
+  const bodyCol = s => s === 'ok' ? COL.host : s === 'bad' ? COL.bad : s === 'rej' ? COL.sub : COL.net;
+  function build(){
+    compute();
+    for (let i = 0; i < 4; i++){
+      reg('bd' + i, box(4.7, 3.1, .8, COL.net), { p:[X(i), 1.6, 0], o:i === 0 ? 1 : 0 });
+      reg('bt' + i, mkLabel(i ? `區塊 #${i}` : '創世區塊 #0', { size:48, h:.58, pill:'rgba(20,27,45,.88)' }), { p:[X(i), 3.7, 0], o:i === 0 ? 1 : 0 });
+      reg('bda' + i, mkLabel('', { size:44, h:.54 }), { p:[X(i), 2.55, .5], o:i === 0 ? 1 : 0 });
+      reg('bpv' + i, mkLabel('', { size:36, h:.44, mono:true }), { p:[X(i), 1.85, .5], o:i === 0 ? 1 : 0 });
+      reg('bno' + i, mkLabel('', { size:36, h:.44, mono:true }), { p:[X(i), 1.2, .5], o:i === 0 ? 1 : 0 });
+      reg('bhs' + i, mkLabel('', { size:36, h:.44, mono:true, pill:'rgba(139,92,246,.95)' }), { p:[X(i), .55, .5], o:i === 0 ? 1 : 0 });
+      if (i < 3) reg('lk' + i, box(1, .2, .2, COL.net), { p:[(X(i) + X(i + 1)) / 2, 1.6, 0], s:[1.45, 1, 1], o:0 });
+    }
+    reg('cost', mkLabel('', { size:52, h:.7, pill:'rgba(231,164,0,.97)', color:'#14192a' }), { p:[0, 5.6, 0], o:0 });
+  }
+  const short = h => h.slice(0, 8) + '…';
+  function plan(){
+    const T = P.t, z = '0'.repeat(P.diff) || '（不限）';
+    return [
+      { k:'one', tag:'mine', n:`一個區塊裝著三樣東西：<b>資料</b>、<b>前一個區塊的雜湊（prev）</b>、一個挖礦用的 <b>nonce</b>。整包丟進 SHA-256 得到區塊的雜湊，並要求<b>雜湊以 ${P.diff} 個 0 開頭</b>（工作量證明）。` },
+      { k:'link', tag:'chain', n:'下一個區塊把「上一個區塊的雜湊」寫進自己的 prev 欄位，兩個區塊就被<b>鎖在一起</b>。這就是「區塊鏈」：每個區塊都指向前一個。' },
+      { k:'chain', tag:'chain', n:'四個區塊串成一條鏈，全部驗證通過（綠色）：每個區塊的雜湊都有 ' + P.diff + ' 個 0 開頭，而且每個 prev 都對得上前一個區塊。' },
+      { k:'tamper', tag:'verify', n:`有人偷偷把區塊 #${T} 的資料改成「${esc(P.txt)}」。雜湊只要輸入差一點點就整個不同：區塊 #${T} 的雜湊變了、不再有 ${P.diff} 個 0（紅），下一個區塊的 prev 也對不上；<b>從這裡以後的整條鏈都被所有節點拒絕</b>（橘）。` },
+      { k:'repair', tag:'verify', n:`要讓區塊 #${T} 重新有效，就得<b>重新挖礦</b>，而它的雜湊一變，後面每個區塊的 prev 都跟著變，所以 #${T} 以及之後共 ${4 - T} 個區塊都要重挖，一共算了 <b>${cost.toLocaleString()}</b> 次雜湊。` },
+      { k:'race', tag:'verify', n:'重挖是一場硬仗：你重挖時，全世界的誠實礦工還在繼續把新區塊接在<b>原本那條鏈</b>後面。你的鏈比較短，就會被所有節點忽略。所以區塊越舊，越不可能被改寫。' },
+    ];
+  }
+  const ID_K = ['one', 'link', 'chain', 'tamper', 'repair', 'race'];
+  function apply(i, f){
+    const idx = ID_K.indexOf(f.k), show = [1, 2, 4, 4, 4, 4][idx];
+    const useTam = idx === 3;
+    const chain = idx === 4 || idx === 5 ? rem.slice(0, 4) : null;
+    for (let b = 0; b < 4; b++){
+      const vis = b < show ? 1 : 0;
+      let data = tam[b].data, prev = tam[b].prev, nonce = tam[b].nonce, hash = tam[b].hash, status = 'ok';
+      if (idx < 3){ data = orig[b].data; prev = orig[b].prev; nonce = orig[b].nonce; hash = orig[b].hash; }
+      else if (idx === 3){ hash = tam[b].calc; status = st.status[b]; }
+      else { const r = rem[b]; data = r.data; prev = r.prev; nonce = r.nonce; hash = r.hash; status = 'ok'; }
+      const colored = idx === 0 ? COL.net : bodyCol(status);
+      T('bd' + b, { o:vis, c:colored }); T('bt' + b, { o:vis });
+      T('bda' + b, { o:vis }); T('bpv' + b, { o:vis }); T('bno' + b, { o:vis }); T('bhs' + b, { o:vis });
+      setLabel(NODES.get('bda' + b).obj, b === 0 ? '創世區塊（無資料）' : data);
+      setLabel(NODES.get('bpv' + b).obj, 'prev ' + short(prev));
+      setLabel(NODES.get('bno' + b).obj, 'nonce ' + nonce);
+      setLabel(NODES.get('bhs' + b).obj, 'hash ' + short(hash));
+      if (b < 3) T('lk' + b, { o:b + 1 < show ? 1 : 0, c:idx === 3 ? (st.status[b + 1] === 'ok' ? COL.host : COL.bad) : COL.host });
+    }
+    T('cost', { o:idx === 4 ? 1 : 0 }); setLabel(NODES.get('cost').obj, `重挖共 ${cost.toLocaleString()} 次雜湊`);
+    S.cam = { pos:[0, 8.5, 17], tgt:[0, 1.9, 0] };
+  }
+  function code(){
+    return `import hashlib
+
+def h(s): return hashlib.sha256(s.encode()).hexdigest()
+
+def mine(prev, data, zeros=${P.diff}):
+    n = 0
+    while True:                                   #@mine
+        digest = h(f"{prev}|{data}|{n}")          #@mine
+        if digest.startswith("0" * zeros):        #@mine    # 工作量證明
+            return n, digest
+        n += 1
+
+chain, prev = [], "0" * 64                        #@chain
+for data in ${JSON.stringify(DATA)}:   #@chain
+    n, digest = mine(prev, data)                  #@chain
+    chain.append((prev, data, n, digest))
+    prev = digest                                 #@chain   # 下一個區塊指向這個雜湊
+
+def valid(chain):                                 #@verify
+    for i, (prev, data, n, digest) in enumerate(chain):
+        if h(f"{prev}|{data}|{n}") != digest: return False        #@verify
+        if not digest.startswith("0" * ${P.diff}): return False   #@verify
+        if i and prev != chain[i - 1][3]: return False   #@verify
+    return True
+
+print(valid(chain))                               #@verify   # → True
+chain[${P.t}] = (chain[${P.t}][0], "${P.txt.replace(/"/g, '')}", *chain[${P.t}][2:])      #@verify   # 偷偷改資料
+print(valid(chain))                               #@verify   # → False`;
+  }
+  return {
+    id:'chain', zh:'區塊鏈：雜湊鏈', en:'Blockchain: hash chain', fitW:11.8, cam:{ pos:[0, 8.5, 17], tgt:[0, 1.9, 0] },
+    idea:'區塊鏈就是「每個區塊都包含前一個區塊的雜湊」的串列。雜湊對任何改動都極度敏感，所以改動一個舊區塊，後面所有區塊都跟著失效；要補救就得全部重新做工作量證明。',
+    memo:'<b>口訣</b>：每個區塊抓住前一個的指紋；改一處，全鏈作廢，要重挖。',
+    real:'比特幣的區塊標頭有 80 bytes（版本、前區塊雜湊、交易的 Merkle 根、時間、難度目標、nonce），且使用「兩次 SHA-256」，要求雜湊小於難度目標；這裡簡化成「以 N 個十六進位 0 開頭」。以太坊 2022 年的 The Merge 之後已不再挖礦，改用權益證明。',
+    legend:[['pl', '區塊（未驗證）'], ['ok', '驗證通過'], ['eve', '被竄改（驗證失敗）'], ['key', '被拒絕的後續區塊（橘）'], ['ct', '區塊雜湊']],
+    quiz:{ q:'為什麼要改一個舊區塊，需要重挖「它後面所有」的區塊？', opts:['因為後面區塊的 prev 欄位存的是它的雜湊，它一變，後面全部對不上', '因為區塊鏈規定一次只能改一個', '因為資料庫會自動刪除'], a:0, why:'prev 欄位把區塊串在一起。改了第 N 個區塊，它的雜湊變了，第 N+1 個的 prev 就失效，必須重挖，再讓 N+2 重挖……一路到最新。' },
+    ui(){ return `<div class="row">${slider('dS', '難度（開頭 0 的個數）', 0, 3, P.diff)}<label>竄改區塊 <select id="tS">${[1, 2, 3].map(v => `<option ${v === P.t ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label>改成 <input type="text" id="xS" maxlength="20" value="${esc(P.txt)}"></label></div>`; },
+    bind(){ bindSlider('dS', v => { P.diff = v; rebuild(true); }); $('#tS').onchange = e => { P.t = +e.target.value; rebuild(true); }; $('#xS').onchange = e => { P.txt = e.target.value || 'Bob→Carol 200'; rebuild(true); }; },
+    build, plan, apply, code,
+    stats:() => [{ k:'難度', v:P.diff + ' 個 0' }, { k:'重挖雜湊數', v:cost.toLocaleString() }, { k:'受影響區塊', v:4 - P.t }],
+    aux:(i, f) => `區塊 #${P.t} 原始雜湊 ${short(orig[P.t].hash)}${ID_K.indexOf(f.k) === 3 ? `　竄改後重算 ${short(tam[P.t].calc)}（${okPow(tam[P.t].calc) ? '碰巧仍合格' : '不合格'}）` : ''}`,
+    recolor(){ rebuild(true); }
+  };
+})());
+
+SCENES.push((() => {
+  const P = { z:12, data:'區塊 #1｜Alice→Bob 5' };
+  const CELL = .52, NB = 256;
+  let found, grid, hs, tg, dirty = true, cur = 0, tgtN = 0, rate = 5, shownN = -1, curHex = '', recs = [], inst;
+  const dsha = n => sha256d(`${P.data}|${n}`);
+
+  function search(){
+    recs = []; let best = -1, n = 0, hx;
+    for (;; n++){ hx = dsha(n); const lz = lzBits(hx); if (lz > best){ best = lz; recs.push({ n, lz }); } if (lz >= P.z) break; if (n > 900000) break; }
+    found = { n, hex:hx, lz:lzBits(hx), tries:n + 1 };
+  }
+  function build(){
+    search();
+    const g = new THREE.BoxGeometry(CELL * .82, 1, CELL * .82);
+    inst = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness:.4, metalness:.05 }), NB); inst.castShadow = true; inst.receiveShadow = true; group.add(inst);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(16 * CELL + .5, .1, 16 * CELL + .5), mat(COL.cap)); plate.position.set(0, -.03, 0); group.add(plate);
+    hs = new Float32Array(NB).fill(.05); tg = new Float32Array(NB).fill(.05);
+    reg('nonce', mkLabel('', { size:56, h:.74, pill:'rgba(231,164,0,.97)', color:'#14192a', mono:true }), { p:[0, 3.6, 0] });
+    reg('lz', mkLabel('', { size:48, h:.6, pill:'rgba(20,27,45,.9)' }), { p:[0, 2.6, 0] });
+    reg('tgtLb', mkLabel('', { size:42, h:.5, pill:'rgba(31,168,91,.95)' }), { p:[-5.6, .8, -3.5] });
+    reg('verify', mkLabel('', { size:48, h:.62, pill:'rgba(31,168,91,.95)' }), { p:[0, 4.5, 0], o:0 });
+    cur = 0; tgtN = 0; shownN = -1; dirty = true; showHash(0);
+  }
+  function showHash(n){
+    if (n === shownN) return; shownN = n; curHex = dsha(n);
+    const b = bitsOfHex(curHex), lz = lzBits(curHex);
+    for (let i = 0; i < NB; i++){
+      const lead = i < P.z; tg[i] = b[i] ? 1.4 : .12;
+      inst.setColorAt(i, lead ? (b[i] ? COL.bad : COL.host) : (b[i] ? COL.ct : COL.bit0));
+    }
+    inst.instanceColor.needsUpdate = true; dirty = true;
+    setLabel(NODES.get('nonce').obj, `nonce = ${n}`);
+    setLabel(NODES.get('lz').obj, `前 ${P.z} 位元要全是 0：目前連續 ${lz} 個${lz >= P.z ? '，成功！' : ''}`);
+    setLabel(NODES.get('tgtLb').obj, `綠色 = 必須是 0 的前 ${P.z} 格`);
+  }
+  const mt = new THREE.Matrix4();
+  function layout(){ for (let i = 0; i < NB; i++){ const r = Math.floor(i / 16), c = i % 16; mt.compose(new THREE.Vector3((c - 7.5) * CELL, hs[i] / 2, (r - 7.5) * CELL), new THREE.Quaternion(), new THREE.Vector3(1, hs[i], 1)); inst.setMatrixAt(i, mt); } inst.instanceMatrix.needsUpdate = true; }
+
+  function plan(){
+    const exp = 2 ** P.z;
+    return [
+      { k:'task', tag:'target', n:`題目：找一個數字 <b>nonce</b>，讓 SHA-256(SHA-256(<b>${esc(P.data)}</b>｜nonce)) 的前 <b>${P.z}</b> 個位元全是 0（綠色格）。` },
+      { k:'try', tag:'loop', n:'沒有任何捷徑：只能從 nonce = 0、1、2… 一個一個試。每換一個 nonce，雜湊就完全不同（紅色是不及格的 1，藍紫色是後面不在乎的位元）。', to:12, rate:4 },
+      { k:'search', tag:'loop', n:`繼續試下去。平均要試 2<sup>${P.z}</sup> = ${exp.toLocaleString()} 次，這次運氣是試了 <b>${found.tries.toLocaleString()}</b> 次，找到 nonce = <b>${found.n}</b>。`, to:found.n, rate:Math.max(40, found.n / 3.2) },
+      { k:'verify', tag:'verify', n:`<b>驗證只要 1 次雜湊</b>：拿 nonce=${found.n} 算一次，看前 ${P.z} 位元是不是 0。找答案要 ${found.tries.toLocaleString()} 次，驗答案只要 1 次，這種「難找、易驗」的不對稱，就是工作量證明。`, to:found.n, rate:1 },
+      { k:'real', tag:'verify', n:'真實的比特幣難度高非常多：平均要試的次數是 2 的好幾十次方。全世界礦工用專用晶片（ASIC）瘋狂試；網路每 2016 個區塊調整一次難度，讓平均約 10 分鐘出一個區塊。誰先找到，誰的區塊被接上並拿到獎勵（目前每區塊 3.125 BTC）。', to:found.n, rate:1 },
+      { k:'quantum', tag:'verify', n:'量子電腦會讓挖礦破功嗎？Grover 演算法只能把搜尋加速到<b>平方根</b>：2<sup>' + P.z + '</sup> 次變成約 2<sup>' + (P.z / 2) + '</sup> 次，而且量子硬體很慢，對工作量證明威脅有限。真正的威脅是會破解<b>簽章</b>的 Shor 演算法（見下一個場景「橢圓曲線錢包」）。', to:found.n, rate:1 },
+    ];
+  }
+  function apply(i, f){ tgtN = f.to || 0; rate = f.rate || 5; if (f.k === 'task'){ cur = 0; } T('verify', { o:f.k === 'verify' ? 1 : 0 }); setLabel(NODES.get('verify').obj, `驗證：只算 1 次，前 ${P.z} 位元全是 0`); S.cam = { pos:[0, 12.5, 12.5], tgt:[0, 1.4, 0] }; }
+  function tick(dt, i, f){
+    if (!f) return;
+    if (cur < tgtN){ cur = Math.min(tgtN, cur + rate * dt); } else if (cur > tgtN){ cur = tgtN; }
+    showHash(Math.floor(cur + 1e-6));
+    let moved = false;
+    for (let k = 0; k < NB; k++){ const d = tg[k] - hs[k]; if (Math.abs(d) > .003){ hs[k] += d * Math.min(1, dt * 14); moved = true; } }
+    if (moved || dirty){ layout(); dirty = false; }
+  }
+  function code(){
+    return `import hashlib
+
+def sha256d(b: bytes) -> str:
+    return hashlib.sha256(hashlib.sha256(b).digest()).hexdigest()   # 比特幣用兩次 SHA-256
+
+def leading_zero_bits(hex_str):
+    return 256 - int(hex_str, 16).bit_length()      # 256 位元中，前面有幾個 0
+
+data, z = "${P.data.replace(/"/g, '')}", ${P.z}          #@target
+nonce = 0
+while True:                                         #@loop
+    digest = sha256d(f"{data}|{nonce}".encode())    #@loop
+    if leading_zero_bits(digest) >= z:              #@loop
+        break
+    nonce += 1                                      #@loop
+
+print(nonce, digest[:16])                           #@loop   # → ${found.n} ${found.hex.slice(0, 16)}
+print(leading_zero_bits(sha256d(f"{data}|{nonce}".encode())) >= z)   #@verify   # 驗證只需 1 次`;
+  }
+  return {
+    id:'pow', zh:'挖礦：工作量證明', en:'Bitcoin mining (proof of work)', fitW:6.6, cam:{ pos:[0, 12.5, 12.5], tgt:[0, 1.4, 0] },
+    idea:'挖礦就是「猜 nonce」：沒有捷徑，只能一個個試，直到雜湊的前面有夠多個 0。找答案很貴、驗答案很便宜；改寫歷史要把這些功夫全部重做，所以難以竄改。',
+    memo:'<b>口訣</b>：難找、易驗；每多一個 0，平均多試一倍。',
+    real:'比特幣是對 80 bytes 的區塊標頭做兩次 SHA-256，要求結果「數值小於難度目標」，相當於前面有一大串 0（遠多於這裡的 z）。挖到區塊的人還會把<b>交易的 Merkle 根</b>寫進標頭，所以交易也被工作量證明保護。以太坊已於 2022 年改成權益證明，不再使用這種挖礦。',
+    legend:[['ok', '必須是 0 的前 z 格（綠＝合格）'], ['eve', '前 z 格中出現 1（紅＝不合格）'], ['ct', '其餘位元的 1']],
+    quiz:{ q:'難度要求「前導 0 位元」多一個，平均要試的次數會怎樣？', opts:['多一倍', '多一次', '不變'], a:0, why:'每個位元是 0 的機率是 1/2，多要求一個 0，成功機率減半，平均嘗試次數就加倍。z 位元需要約 2 的 z 次方次。' },
+    ui(){ return `<div class="row">${slider('zS', '前導 0 位元數 z', 4, 16, P.z)}<label>區塊資料 <input type="text" id="dS" maxlength="24" value="${esc(P.data)}"></label></div>`; },
+    bind(){ bindSlider('zS', v => { P.z = v; rebuild(true); }); $('#dS').onchange = e => { P.data = e.target.value || '區塊 #1｜Alice→Bob 5'; rebuild(true); }; },
+    build, plan, apply, tick, code,
+    stats:(i, f) => [{ k:'要求位元', v:P.z }, { k:'預期嘗試', v:(2 ** P.z).toLocaleString() }, { k:'實際嘗試', v:found.tries.toLocaleString() }],
+    aux:(i, f) => `nonce ${found.n} 的雜湊：${found.hex}\n創紀錄的嘗試（nonce → 連續 0 位元）：${recs.slice(-8).map(r => r.n + '→' + r.lz).join('、')}`,
+    recolor(){ rebuild(true); }
+  };
+})());
+
+SCENES.push((() => {
+  const P = { q:30, z:6, seed:7 };
+  const NN = 8, R = 6.8, MAXC = 9;
+  const ang = i => i / NN * Math.PI * 2, XZ = i => [R * Math.sin(ang(i)), -R * Math.cos(ang(i))];
+  let H = [], col = [], spread = 0, race = { ev:[], phase1:0 }, raceT = 0, raceI = 0, aH = 0, hH = 0, lastKind = '', mc = 0;
+  const nodeCols = [COL.net, COL.ct, COL.bad];
+
+  /* 中本聰論文的追趕機率（波松近似）：攻擊者算力比例 q，商家等待 z 個確認 */
+  function nakamoto(q, z){
+    const p = 1 - q; if (q >= p) return 1;
+    const lam = z * q / p; let s = 0, pk = Math.exp(-lam);
+    for (let k = 0; k <= z; k++){ s += pk * (1 - Math.pow(q / p, z - k)); pk *= lam / (k + 1); }
+    return 1 - s;
+  }
+  /* 精確模型：誠實鏈挖到 z 個區塊的期間，攻擊者也在偷偷挖；之後雙方繼續比賽，攻擊者追上（持平）就算成功 */
+  function simulate(){
+    const r = rng(P.seed * 97 + P.q), q = P.q / 100; let a = 0, h = 0; const ev = [];
+    while (h < P.z){ if (r() < q){ a++; ev.push('a'); } else { h++; ev.push('h'); } }
+    const phase1 = ev.length;
+    for (let i = 0; i < 60 && a < h; i++){ if (r() < q){ a++; ev.push('a'); } else { h++; ev.push('h'); } if (h - a > P.z + 12) break; }
+    return { ev, phase1 };
+  }
+  function monteCarlo(q, z, trials = 20000){
+    const r = rng(12345); let wins = 0;
+    for (let t = 0; t < trials; t++){ let a = 0, h = 0; while (h < z){ if (r() < q) a++; else h++; } for (let i = 0; i < 300 && a < h; i++){ if (r() < q) a++; else h++; } if (a >= h) wins++; }
+    return wins / trials;
+  }
+  function build(){
+    race = simulate(); mc = monteCarlo(P.q / 100, P.z);
+    for (let i = 0; i < NN; i++){
+      const [x, z] = XZ(i);
+      reg('nd' + i, sph(.55, COL.host), { p:[x, .6, z] });
+      reg('nl' + i, mkLabel('節點 ' + (i + 1), { size:36, h:.4 }), { p:[x * 1.28, .7, z * 1.28] });
+      for (let k = 0; k < MAXC; k++) reg(`cb${i}_${k}`, box(.62, .42, .62, COL.net), { p:[x, 1.5 + k * .46, z], o:0 });
+    }
+    for (let i = 0; i < NN; i++){ const [x1, z1] = XZ(i), [x2, z2] = XZ((i + 1) % NN); reg('ln' + i, beamMesh(COL.muted), Object.assign(beamT([x1, .6, z1], [x2, .6, z2], .06), { o:.5 })); }
+    for (let i = 0; i < NN; i += 2){ const [x1, z1] = XZ(i), [x2, z2] = XZ((i + 3) % NN); reg('lc' + i, beamMesh(COL.muted), Object.assign(beamT([x1, .6, z1], [x2, .6, z2], .04), { o:.25 })); }
+    // 攻擊者競賽的兩座塔
+    for (let k = 0; k < 14; k++){ reg('th' + k, box(.9, .5, .9, COL.net), { p:[-2, .28 + k * .54, 0], o:0 }); reg('ta' + k, box(.9, .5, .9, COL.bad), { p:[2, .28 + k * .54, 0], o:0 }); }
+    reg('lbH', mkLabel('誠實鏈', { size:44, h:.52, pill:'rgba(44,84,214,.92)' }), { p:[-2, 8.2, 0], o:0 });
+    reg('lbA', mkLabel('攻擊者的私有鏈', { size:44, h:.52, pill:'rgba(226,65,47,.92)' }), { p:[2, 8.2, 0], o:0 });
+    reg('verdict', mkLabel('', { size:52, h:.66, pill:'rgba(20,27,45,.92)' }), { p:[0, 9.2, 0], o:0 });
+    H = Array(NN).fill(3); col = Array(NN).fill(0); spread = 0; raceT = 0; raceI = 0; aH = 0; hH = 0;
+  }
+  const ID = ['nodes', 'gossip', 'fork', 'resolve', 'race', 'cost'];
+  const dist = i => Math.min(i, NN - i);
+  function plan(){
+    const pr = nakamoto(P.q / 100, P.z);
+    return [
+      { k:'nodes', tag:'node', n:'<b>沒有中央伺服器</b>：每個節點（任何人的電腦）都保存一份完整的帳本，彼此用網路連起來。每個節點自己驗證每一筆交易與每一個區塊。' },
+      { k:'gossip', tag:'gossip', n:'誰先算出新區塊，就把它「廣播」給鄰居，鄰居驗證後再轉給自己的鄰居（八卦式傳播）。幾秒內全網都收到。這就是<b>分散式執行</b>：大家各算各的，不必互相信任。' },
+      { k:'fork', tag:'fork', n:'偶爾兩個礦工幾乎同時挖到區塊，網路暫時<b>分叉</b>：一半節點先收到藍色區塊，另一半先收到紫色區塊。' },
+      { k:'resolve', tag:'longest', n:'規則只有一條：<b>認最長（累積工作量最多）的鏈</b>。下一個區塊接在藍色那邊，藍色鏈較長，紫色那邊的節點自動放棄自己的區塊、改接藍鏈。沒有人需要投票或下命令。' },
+      { k:'race', tag:'attack', n:`攻擊者想改寫歷史（例如把已確認的付款作廢）：他得偷偷挖一條私有鏈，並且<b>追上並超過誠實鏈</b>。商家等了 <b>${P.z}</b> 個確認才出貨；這段期間攻擊者（掌握 <b>${P.q}%</b> 算力）也在偷偷挖一條私有鏈。之後雙方繼續競爭，攻擊者只要<b>追上</b>就能改寫。右邊是一次隨機模擬。` },
+      { k:'cost', tag:'attack', n:`成功機率：論文公式 <b>${(pr * 100).toFixed(pr < .01 ? 3 : 1)}%</b>，電腦模擬 2 萬次 <b>${(mc * 100).toFixed(1)}%</b>（論文用波松分布近似，兩者略有差異）。算力不到一半時，確認數每加一，成功機率就<b>指數下降</b>；超過 50% 就幾乎必然成功（51% 攻擊）。而且攻擊要燒掉巨額電力與設備，成功後幣價還會崩，得不償失。` },
+    ];
+  }
+  function apply(i, f){
+    const idx = ID.indexOf(f.k);
+    spread = 0; lastKind = f.k; raceT = 0; raceI = 0; aH = 0; hH = 0;
+    const racing = idx >= 4;
+    for (let n = 0; n < NN; n++){
+      if (idx === 0){ H[n] = 3; col[n] = 0; }
+      else if (idx === 1){ H[n] = n === 0 ? 4 : 3; col[n] = 0; }
+      else if (idx === 2){ H[n] = 4; col[n] = n < 4 ? 0 : 1; }
+      else if (idx === 3){ H[n] = n < 4 ? 5 : 4; col[n] = n < 4 ? 0 : 1; }
+      else { H[n] = 5; col[n] = 0; }
+      T('nd' + n, { c:idx === 3 && n >= 4 ? COL.ct : COL.host, p:[XZ(n)[0], .6, XZ(n)[1]] });
+    }
+    for (let k = 0; k < 14; k++){ T('th' + k, { o:0 }); T('ta' + k, { o:0 }); }
+    T('lbH', { o:racing ? 1 : 0 }); T('lbA', { o:racing ? 1 : 0 }); T('verdict', { o:0 });
+    paintStacks();
+    S.cam = { pos:[0, 15, 15.5], tgt:[0, 1.8, 0] };
+  }
+  function paintStacks(){
+    for (let n = 0; n < NN; n++) for (let k = 0; k < MAXC; k++){
+      const on = k < H[n], top = on && k === H[n] - 1 && lastKind === 'gossip' && spread < 5;
+      T(`cb${n}_${k}`, { o:on ? 1 : 0, c:top && n === 0 ? COL.key : nodeCols[k >= 3 && col[n] === 1 && k >= (lastKind === 'resolve' ? 4 : 3) ? 1 : 0] });
+    }
+  }
+  function tick(dt, i, f){
+    if (!f) return;
+    const idx = ID.indexOf(f.k);
+    if (idx === 1){
+      spread += dt * 1.6; const hop = Math.floor(spread);
+      for (let n = 0; n < NN; n++) H[n] = dist(n) <= hop ? 4 : 3;
+      paintStacks();
+    } else if (idx === 3){
+      spread += dt * 1.6; const hop = Math.floor(spread);
+      for (let n = 0; n < NN; n++){ if (n < 4) H[n] = 5; else H[n] = (n - 3) <= hop + 1 ? 5 : 4; col[n] = (n >= 4 && (n - 3) <= hop + 1) ? 0 : (n < 4 ? 0 : 1); T('nd' + n, { c:(n >= 4 && (n - 3) <= hop + 1) || n < 4 ? COL.host : COL.ct }); }
+      paintStacks();
+    } else if (idx >= 4){
+      raceT += dt;
+      if (raceT > .4 && raceI < race.ev.length){
+        raceT = 0; if (race.ev[raceI] === 'a') aH++; else hH++; raceI++;
+        for (let k = 0; k < 14; k++){ T('th' + k, { o:k < hH ? 1 : 0 }); T('ta' + k, { o:k < aH ? 1 : 0 }); }
+        const phase2 = raceI >= race.phase1, done = phase2 && aH >= hH;
+        if (done || raceI >= race.ev.length){ T('verdict', { o:1 }); setLabel(NODES.get('verdict').obj, done ? `攻擊者追上了（共 ${raceI} 個區塊）` : `攻擊者落後 ${hH - aH} 個區塊，放棄`); }
+        else if (raceI === race.phase1){ T('verdict', { o:1 }); setLabel(NODES.get('verdict').obj, `確認 ${P.z} 個了：攻擊者偷挖到 ${aH} 個`); }
+        else T('verdict', { o:0 });
+      }
+      if (idx === 5 && raceI === 0){ /* 保持塔從頭開始 */ }
+    }
+  }
+  function code(){
+    return `import random
+from math import exp, factorial
+
+def catch_up(q, z):                                  #@attack
+    """中本聰論文公式（波松近似）：攻擊者算力比例 q，商家等待 z 個確認時，追上的機率"""
+    p = 1 - q
+    if q >= p: return 1.0                            #@attack   # 超過 50% 必然追上
+    lam = z * q / p
+    s = sum(exp(-lam) * lam**k / factorial(k) * (1 - (q / p) ** (z - k)) for k in range(z + 1))
+    return 1 - s
+
+print(catch_up(${(P.q / 100).toFixed(2)}, ${P.z}))                          #@attack   # → ${nakamoto(P.q / 100, P.z).toFixed(6)}
+
+def simulate(q, z, trials=20000):                    #@longest
+    wins = 0
+    for _ in range(trials):
+        a = h = 0
+        while h < z:                                 # 誠實鏈挖到 z 個確認的期間
+            if random.random() < q: a += 1           #@longest   # 攻擊者偷偷也挖到一個
+            else: h += 1
+        for _ in range(300):                         # 之後繼續比賽
+            if a >= h: wins += 1; break              #@longest   # 追上就能改寫（最長鏈規則）
+            if random.random() < q: a += 1
+            else: h += 1
+    return wins / trials
+
+print(simulate(${(P.q / 100).toFixed(2)}, ${P.z}))                          #@longest   # 約 ${mc.toFixed(3)}（論文公式是波松近似，略有差異）`;
+  }
+  const table = () => [10, 30, 45, 51].map(q => `${q}%：${[1, 3, 6].map(z => (nakamoto(q / 100, z) * 100).toFixed(q > 50 ? 0 : 2) + '%').join(' ／ ')}`).join('\n');
+  return {
+    id:'net', zh:'分散式共識', en:'Distributed consensus', fitW:9.6, cam:{ pos:[0, 15, 15.5], tgt:[0, 1.8, 0] },
+    idea:'區塊鏈沒有中央伺服器：每個節點各自保存帳本、各自驗證，靠「認最長鏈」的簡單規則達成共識。要改寫歷史，就得在算力上贏過全世界誠實節點的總和。',
+    memo:'<b>口訣</b>：各算各的、互相驗證、認最長鏈；改歷史要贏過全世界。',
+    real:'真實的比特幣網路有上萬個節點；礦工會把最新的區塊以極快速度廣播，分叉通常一兩個區塊內就解決。「6 個確認」是慣例，不是協議規定。這裡的模擬使用固定隨機種子，每次重新整理結果相同，滑桿改變 q 與 z 會改變結果。',
+    legend:[['pl', '誠實鏈（藍）'], ['ct', '分叉的另一邊（紫）'], ['eve', '攻擊者（紅）'], ['key', '剛被廣播的新區塊']],
+    quiz:{ q:'攻擊者算力占 40%，商家等了 6 個確認，他最後能追上嗎？', opts:['一定追得上，因為他一直在努力', '機率很低，但不是零；確認越多越低', '不可能，永遠不會'], a:1, why:'算力不到一半時，成功機率隨領先數指數下降，但仍是正的。超過 50% 才會是幾乎必然。' },
+    ui(){ return `<div class="row">${slider('qS', '攻擊者算力比例 q（%）', 5, 60, P.q)}${slider('zS', '商家等待的確認數 z', 1, 8, P.z)}<button class="btn" type="button" id="rr">重跑模擬</button></div>`; },
+    bind(){ bindSlider('qS', v => { P.q = v; rebuild(true); }); bindSlider('zS', v => { P.z = v; rebuild(true); }); $('#rr').onclick = () => { P.seed++; rebuild(true); }; },
+    build, plan, apply, tick, code,
+    stats:() => [{ k:'攻擊者算力', v:P.q + '%' }, { k:'確認數 z', v:P.z }, { k:'追上機率（公式）', v:(nakamoto(P.q / 100, P.z) * 100).toFixed(nakamoto(P.q / 100, P.z) < .01 ? 3 : 1) + '%' }],
+    aux:(i, f) => ID.indexOf(f.k) >= 4 ? `攻擊者成功機率（z = 1 ／ 3 ／ 6 個確認）：\n${table()}` : '',
+    recolor(){ rebuild(true); }
+  };
+})());
+
+SCENES.push((() => {
+  const PR = 67, N = 79, G = [4, 2], A = 0, B = 7;          // 玩具版：y² = x³ + 7 (mod 67)，群的階 79（質數）
+  const P = { d:23, msg:'Alice 付 5 BTC 給 Bob' };
+  const inv = (a, m) => modinv(((a % m) + m) % m, m);
+  const add = (p1, p2) => {
+    if (!p1) return p2; if (!p2) return p1;
+    if (p1[0] === p2[0] && (p1[1] + p2[1]) % PR === 0) return null;
+    const l = p1[0] === p2[0] ? (3 * p1[0] * p1[0] + A) * inv(2 * p1[1], PR) % PR : ((p2[1] - p1[1]) * inv(p2[0] - p1[0], PR)) % PR;
+    const lam = ((l % PR) + PR) % PR, x = ((lam * lam - p1[0] - p2[0]) % PR + PR) % PR, y = ((lam * (p1[0] - x) - p1[1]) % PR + PR) % PR;
+    return [x, y];
+  };
+  const mul = (k, pt) => { let r = null, q = pt; k = ((k % N) + N) % N; while (k){ if (k & 1) r = add(r, q); q = add(q, q); k >>= 1; } return r; };
+  const zOf = m => parseInt(sha256(m).slice(0, 8), 16) % N;
+  const sign = (d, m) => {
+    const z = zOf(m); let t = (parseInt(sha256(d + '|' + m).slice(0, 8), 16) % (N - 1)) + 1;
+    for (;;){ const R = mul(t, G); const r = R[0] % N; const s = r ? (inv(t, N) * (z + r * d)) % N : 0; if (r && s) return { r, s, t, z }; t = t % (N - 1) + 1; }
+  };
+  const verify = (Q, m, { r, s }) => { const z = zOf(m), w = inv(s, N), X = add(mul(z * w % N, G), mul(r * w % N, Q)); return !!X && X[0] % N === r; };
+  let pts = [], walk = [], kk = 0, tgt = 0, sg, Q, ptsMesh;
+  const SC = .17, W = p => [(p[0] - PR / 2) * SC, 0, (p[1] - PR / 2) * SC];
+
+  function build(){
+    pts = []; for (let x = 0; x < PR; x++) for (let y = 0; y < PR; y++) if ((y * y - (x ** 3 + B)) % PR === 0) pts.push([x, y]);
+    walk = []; let c = null; for (let k = 1; k <= N; k++){ c = add(c, G); walk.push(c); }          // k·G，最後一個是無窮遠點(null)
+    Q = mul(P.d, G); sg = sign(P.d, P.msg);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(PR * SC + .4, .1, PR * SC + .4), mat(COL.cap)); plate.position.set(0, -.03, 0); group.add(plate);
+    ptsMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(.2, 14, 10), new THREE.MeshStandardMaterial({ roughness:.4 }), pts.length); const m4 = new THREE.Matrix4();
+    pts.forEach((p, i) => { const w = W(p); m4.makeTranslation(w[0], .25, w[2]); ptsMesh.setMatrixAt(i, m4); ptsMesh.setColorAt(i, COL.muted); }); ptsMesh.castShadow = true; group.add(ptsMesh);
+    reg('G', sph(.38, COL.key, { emissive:COL.key, emissiveIntensity:.5 }), { p:[W(G)[0], .45, W(G)[2]] });
+    reg('Q', sph(.4, COL.ct, { emissive:COL.ct, emissiveIntensity:.5 }), { p:[W(Q)[0], .45, W(Q)[2]], o:0 });
+    reg('tok', sph(.46, COL.accent, { emissive:COL.accent, emissiveIntensity:.5 }), { p:[W(G)[0], .5, W(G)[2]], o:0 });
+    reg('lG', mkLabel('G 起點', { size:44, h:.6, pill:'rgba(120,90,0,.95)' }), { p:[W(G)[0], 1.7, W(G)[2]] });
+    reg('lQ', mkLabel(`公鑰 Q = ${P.d}·G`, { size:44, h:.6, pill:'rgba(139,92,246,.95)' }), { p:[W(Q)[0], 1.9, W(Q)[2]], o:0 });
+    reg('cnt', mkLabel('', { size:52, h:.7, pill:'rgba(20,27,45,.92)', mono:true }), { p:[0, 3.2, 0], o:0 });
+    reg('res', mkLabel('', { size:52, h:.66, pill:'rgba(31,168,91,.95)' }), { p:[0, 4.3, 0], o:0 });
+    kk = 0; tgt = 0;
+  }
+  const ID = ['curve', 'walk', 'keys', 'sign', 'tamper', 'quantum'];
+  function plan(){
+    return [
+      { k:'curve', tag:'curve', n:`比特幣與以太坊用的曲線形狀是 <b>y² = x³ + 7</b>（secp256k1）。這裡縮小成「模 ${PR}」的整數格子：曲線上只剩 <b>${pts.length}</b> 個點（加上無窮遠點共 ${N} 個），散落得毫無規律。` },
+      { k:'walk', tag:'mul', n:`曲線上的點可以「相加」。從起點 <b>G</b> 出發，一直加 G：G、2G、3G…，落點看起來亂跳，走 ${N} 步又回到原點，像在時鐘上轉圈（和 RSA 時鐘同樣的味道）。`, to:N - 1, rate:7 },
+      { k:'keys', tag:'keys', n:`<b>私鑰 d = ${P.d}</b>（一個隨機整數），<b>公鑰 Q = d·G = (${Q[0]}, ${Q[1]})</b>。從 d 算 Q 很快（倍增法）；<b>從 Q 反推 d</b> 只能一步一步試，這叫橢圓曲線離散對數難題。這裡最多試 ${N} 次，真實的曲線要試約 2<sup>256</sup> 次。`, to:P.d - 1, rate:12 },
+      { k:'sign', tag:'sign', n:`<b>簽章</b>：用私鑰對訊息「${esc(P.msg)}」簽名，得到一對數字 (r, s) = (<b>${sg.r}</b>, <b>${sg.s}</b>)。全網只要拿你的公鑰 Q，就能驗證這筆交易確實出自持有私鑰的人，而且<b>私鑰從未公開</b>。驗章結果：<b>${verify(Q, P.msg, sg) ? '通過' : '失敗'}</b>。` },
+      { k:'tamper', tag:'verify', n:`有人把金額改了一個字（「${esc(P.msg.replace(/\d+/, m => String(+m + 1)))}」），套同一組簽章：驗章<b>失敗</b>。所以交易不能被偷改，也不能被冒名：沒有私鑰就簽不出有效簽章。` },
+      { k:'quantum', tag:'quantum', n:'<b>風險</b>：Shor 演算法能在量子電腦上有效求出橢圓曲線離散對數，也就是由公鑰 Q 算出私鑰 d。地址是「公鑰的雜湊」（比特幣：SHA-256 再 RIPEMD-160；以太坊：Keccak-256 取後 20 bytes），在花這筆錢之前公鑰不外露，所以<b>不要重複使用地址</b>。業界正在討論改用後量子簽章。' },
+    ];
+  }
+  function apply(i, f){
+    const idx = ID.indexOf(f.k); tgt = f.to || 0;
+    if (idx === 0) kk = 0;
+    T('Q', { o:idx >= 2 ? 1 : 0 }); T('lQ', { o:idx >= 2 ? 1 : 0 }); T('tok', { o:idx === 1 || idx === 2 ? 1 : 0 });
+    T('cnt', { o:idx === 1 || idx === 2 ? 1 : 0 });
+    T('res', { o:idx === 3 || idx === 4 ? 1 : 0 });
+    setLabel(NODES.get('res').obj, idx === 3 ? `驗章通過 (r,s)=(${sg.r},${sg.s})` : '驗章失敗：訊息被改');
+    NODES.get('res').obj.material.color.set(idx === 4 ? 0xe2412f : 0xffffff);
+    S.cam = { pos:[0, 14.5, 12], tgt:[0, 0, .4] };
+  }
+  function tick(dt, i, f){
+    if (!f) return;
+    const idx = ID.indexOf(f.k);
+    if (idx === 1 || idx === 2){
+      const to = tgt, dir = Math.sign(to - kk); if (dir) kk += dir * Math.min(Math.abs(to - kk), (f.rate || 8) * dt);
+      const k = Math.floor(kk + 1e-6), p = walk[Math.min(k, N - 2)], w = p ? W(p) : W(G);
+      NODES.get('tok').p.set(w[0], .55, w[2]);
+      setLabel(NODES.get('cnt').obj, `${k + 1}·G = (${p ? p[0] + ', ' + p[1] : '無窮遠點'})`);
+    }
+  }
+  function code(){
+    const m = P.msg.replace(/"/g, '');
+    return `import hashlib
+
+p, n, G = ${PR}, ${N}, (${G[0]}, ${G[1]})                 #@curve   # 玩具版 y² = x³ + 7 (mod p)
+
+def add(P, Q):                                   #@mul
+    if P is None: return Q
+    if Q is None: return P
+    if P[0] == Q[0] and (P[1] + Q[1]) % p == 0: return None
+    if P == Q: lam = (3 * P[0] ** 2) * pow(2 * P[1], -1, p) % p
+    else:      lam = (Q[1] - P[1]) * pow(Q[0] - P[0], -1, p) % p
+    x = (lam * lam - P[0] - Q[0]) % p
+    return (x, (lam * (P[0] - x) - P[1]) % p)
+
+def mul(k, P):                                   #@mul   # k·P：倍增法，很快
+    R = None
+    while k:
+        if k & 1: R = add(R, P)
+        P = add(P, P); k >>= 1
+    return R
+
+d = ${P.d}                                          #@keys    # 私鑰
+Q = mul(d, G)                                    #@keys    # 公鑰 → ${Q[0]}, ${Q[1]}
+
+z = int(hashlib.sha256(b"${m}").hexdigest(), 16) % n
+k = ${(parseInt(sha256(P.d + '|' + P.msg).slice(0, 8), 16) % (N - 1)) + 1}                                          # 簽章用的一次性亂數（絕不能重複使用）
+r = mul(k, G)[0] % n                             #@sign
+s = pow(k, -1, n) * (z + r * d) % n              #@sign    # 簽章 (r, s)
+print(r, s)                                      #@sign    # → ${sg.r} ${sg.s}
+
+def verify(Q, z, r, s):                          #@verify
+    w = pow(s, -1, n)
+    X = add(mul(z * w % n, G), mul(r * w % n, Q))
+    return X is not None and X[0] % n == r
+print(verify(Q, z, r, s))                        #@verify  # → True`;
+  }
+  return {
+    id:'ecc', zh:'橢圓曲線錢包', en:'Elliptic-curve wallet (BTC/ETH)', fitW:8, cam:{ pos:[0, 14.5, 12], tgt:[0, 0, .4] },
+    idea:'比特幣與以太坊的「帳戶」就是一對橢圓曲線金鑰：私鑰是一個隨機整數，公鑰是它在曲線上的落點。簽章證明「我有私鑰」而不洩漏私鑰；反推私鑰靠的是離散對數的困難性。',
+    memo:'<b>口訣</b>：私鑰是步數，公鑰是落點；從步數算落點容易，從落點反推步數很難。',
+    real:'比特幣與以太坊都使用 secp256k1（比特幣另有 2021 年起的 Schnorr 簽章），質數 p 與階 n 都約 2<sup>256</sup>，不是這裡的 67 與 79。真實的簽章亂數 k 必須絕對保密且不重複，否則私鑰會洩漏。以太坊簽章後再用 Keccak-256 取地址；比特幣則用 SHA-256 加 RIPEMD-160，這裡沒有實作。',
+    legend:[['key', '起點 G'], ['ct', '公鑰 Q'], ['pl', '移動中的落點'], ['ok', '簽章通過']],
+    quiz:{ q:'為什麼別人知道你的公鑰 Q，卻算不出私鑰 d？', opts:['因為 Q 是加密過的', '從 Q 反推 d 是橢圓曲線離散對數難題，只能一個個試', '因為 d 存在伺服器裡'], a:1, why:'由 d 算 Q（連加 d 次）有快速方法；反過來只能暴力嘗試，真實曲線大約要試 2 的 256 次方次。但量子電腦的 Shor 演算法能打破這個難度。' },
+    ui(){ return `<div class="row">${slider('dS', `私鑰 d（1–${N - 1}）`, 1, N - 1, P.d)}<label>訊息 <input type="text" id="mS" maxlength="26" value="${esc(P.msg)}"></label></div>`; },
+    bind(){ bindSlider('dS', v => { P.d = v; rebuild(true); }); $('#mS').onchange = e => { P.msg = e.target.value || 'Alice 付 5 BTC 給 Bob'; rebuild(true); }; },
+    build, plan, apply, tick, code,
+    stats:() => [{ k:'私鑰 d', v:P.d }, { k:'公鑰 Q', v:`(${Q[0]},${Q[1]})` }, { k:'曲線點數', v:N }],
+    aux:(i, f) => ID.indexOf(f.k) >= 3 ? `z = SHA-256(訊息) mod ${N} = ${zOf(P.msg)}　簽章 r=${sg.r}　s=${sg.s}` : `曲線：y² = x³ + 7 (mod ${PR})，G = (${G[0]}, ${G[1]})`,
+    recolor(){ rebuild(true); }
+  };
+})());
+
+SCENES.push((() => {
+  const P = { whale:128 };
+  const NV = 8, BASE = [32, 64, 32, 96, 32, 64, 32];
+  const stakes = () => [P.whale, ...BASE];
+  const X = i => (i - 3.5) * 2.5;
+  let tally, slots = 0, timer = 0, rnd, running = false, slashed = -1, lastWin = -1;
+  const total = () => stakes().reduce((a, b) => a + b, 0);
+
+  function build(){
+    rnd = rng(2022 + P.whale); tally = Array(NV).fill(0); slots = 0; timer = 0; slashed = -1; lastWin = -1;
+    const s = stakes();
+    for (let i = 0; i < NV; i++){
+      reg('pl' + i, cyl(.8, .8, 1, i === 0 ? COL.sub : COL.net), { p:[X(i), .5, 0], s:[1, .01, 1] });
+      reg('pn' + i, mkLabel(i === 0 ? '大戶' : '驗證者 ' + (i + 1), { size:40, h:.46 }), { p:[X(i), .3, 2.3] });
+      reg('ps' + i, mkLabel(s[i] + ' ETH', { size:40, h:.46, mono:true, pill:'rgba(20,27,45,.88)' }), { p:[X(i), 1.5, 0] });
+      reg('pc' + i, mkLabel('0', { size:44, h:.5, mono:true, pill:'rgba(231,164,0,.95)', color:'#14192a' }), { p:[X(i), .25, 3.7], o:0 });
+    }
+    reg('prop', sph(.5, COL.key, { emissive:COL.key, emissiveIntensity:.6 }), { p:[0, 7, 0], o:0 });
+    reg('propL', mkLabel('本輪出塊者', { size:40, h:.46, pill:'rgba(120,90,0,.95)' }), { p:[0, 8, 0], o:0 });
+    reg('thr', mkLabel('', { size:46, h:.58, pill:'rgba(20,27,45,.92)' }), { p:[0, 9.4, 0], o:0 });
+  }
+  const ID = ['compare', 'stake', 'draw', 'vote', 'slash', 'cost'];
+  function plan(){
+    const s = stakes(), tot = total(), w = (s[0] / tot * 100).toFixed(1);
+    return [
+      { k:'compare', tag:'weights', n:'<b>工作量證明</b>比的是算力（誰電費多、礦機多）；<b>權益證明</b>比的是押金（誰質押的幣多）。以太坊在 2022 年 9 月的 The Merge 後改用權益證明，耗電量下降約 99.9% 以上。' },
+      { k:'stake', tag:'weights', n:`驗證者要先把 <b>32 ETH</b> 以上質押進合約才有資格。柱子高度是質押量；大戶質押 <b>${s[0]} ETH</b>，占全網 <b>${w}%</b>（總共 ${tot} ETH，這裡只畫 8 位示意）。` },
+      { k:'draw', tag:'draw', n:`每 <b>12 秒</b>一個 slot，依質押比例隨機抽出一位提案者出塊。大戶中籤機率 ≈ ${w}%。這是用電腦隨機數連抽的結果：抽越多輪，次數越接近質押比例。` },
+      { k:'vote', tag:'vote', n:'其他驗證者對區塊投票（attestation）。32 個 slot 為一個 epoch；當<b>超過 2/3 的質押量</b>簽署同意，區塊就被「最終確定」（finalized），之後要回滾必須燒掉巨額押金。' },
+      { k:'slash', tag:'slash', n:'<b>作惡就罰沒（slashing）</b>：同一個 slot 簽兩個衝突區塊、或矛盾的投票，會被抓包並<b>燒掉一部分甚至大部分押金</b>、踢出驗證者名單。攻擊的代價直接算在自己的錢包上。' },
+      { k:'cost', tag:'cost', n:`攻擊門檻：控制 <b>超過 1/3</b> 質押量就能拖延最終確定；超過 <b>2/3</b> 才有可能強行確定衝突歷史，而且大量押金會被罰沒。要買下 ${(tot / 3).toFixed(0)}+ ETH（這裡的假想總量）還不被察覺，既昂貴又自毀幣值。` },
+    ];
+  }
+  function apply(i, f){
+    const idx = ID.indexOf(f.k), s = stakes(), mx = Math.max(...s);
+    running = idx === 2; if (idx < 2){ tally = Array(NV).fill(0); slots = 0; slashed = -1; }
+    if (idx === 4) slashed = 0; else slashed = -1;
+    for (let k = 0; k < NV; k++){
+      const h = idx === 0 ? .01 : Math.max(.4, s[k] / mx * 5.5);
+      const sl = slashed === k;
+      T('pl' + k, { s:[1, sl ? h * .25 : h, 1], p:[X(k), (sl ? h * .25 : h) / 2, 0], c:sl ? COL.bad : (k === 0 ? COL.sub : COL.net), o:idx === 0 ? .25 : 1 });
+      T('ps' + k, { o:idx === 0 ? 0 : 1, p:[X(k), (sl ? h * .25 : h) + .9, 0] });
+      setLabel(NODES.get('ps' + k).obj, sl ? `${Math.round(s[k] * .25)} ETH（罰沒）` : `${s[k]} ETH`);
+      T('pc' + k, { o:idx === 2 || idx === 3 ? 1 : 0 });
+    }
+    T('prop', { o:idx === 2 ? 1 : 0 }); T('propL', { o:idx === 2 ? 1 : 0 });
+    T('thr', { o:idx >= 3 && idx !== 4 ? 1 : 0 });
+    setLabel(NODES.get('thr').obj, idx === 3 ? '同意的質押量 > 2/3 → 最終確定' : '> 1/3 可拖延　> 2/3 才能強行確定');
+    S.cam = { pos:[0, 10.5, 15], tgt:[0, 2.4, .6] };
+    refreshCounts();
+  }
+  function refreshCounts(){ for (let k = 0; k < NV; k++) setLabel(NODES.get('pc' + k).obj, String(tally[k])); }
+  function tick(dt, i, f){
+    if (!f) return;
+    if (running){
+      timer += dt;
+      while (timer > .22){
+        timer -= .22; const s = stakes(), tot = total(); let r = rnd() * tot, w = 0; for (; w < NV - 1; w++){ r -= s[w]; if (r < 0) break; }
+        tally[w]++; slots++; lastWin = w;
+        T('prop', { p:[X(w), 7, 0] }); T('propL', { p:[X(w), 8, 0] });
+        refreshCounts(); refreshHud();
+      }
+    }
+    if (ID.indexOf(f.k) === 3){ for (let k = 0; k < NV; k++){ T('pc' + k, { o:1 }); } }
+  }
+  function code(){
+    const s = stakes();
+    return `import random
+
+stakes = ${JSON.stringify(s)}   # 每位驗證者質押的 ETH，至少 32   #@weights
+total = sum(stakes)                                      #@weights
+print(stakes[0] / total)                                 #@weights   # 大戶占比 → ${(s[0] / total()).toFixed(3)}
+
+random.seed(7)
+counts = [0] * len(stakes)
+for slot in range(2000):                                 #@draw     # 每 12 秒一個 slot
+    proposer = random.choices(range(len(stakes)), weights=stakes)[0]   #@draw   # 依質押比例抽籤
+    counts[proposer] += 1
+print([c / 2000 for c in counts])                        #@draw     # 比例 ≈ 質押占比
+
+attesting = 0.70                                         #@vote     # 投票同意的質押量占比
+print("最終確定" if attesting > 2 / 3 else "尚未確定")      #@vote
+
+def slash(stake, fraction=0.25):                         #@slash
+    return stake * (1 - fraction)                        #@slash    # 作惡被燒掉的押金（示意比例）
+
+attack_cost = total / 3                                  #@cost     # 拖延最終確定至少要 1/3 質押量
+print(attack_cost)                                       #@cost`;
+  }
+  return {
+    id:'pos', zh:'以太坊：權益證明', en:'Ethereum proof of stake', fitW:10.6, cam:{ pos:[0, 10.5, 15], tgt:[0, 2.4, .6] },
+    idea:'權益證明用「押金」取代「電費」：想參與出塊，就得質押幣；中籤機率依質押比例，作惡會被罰沒。安全來自「攻擊者要先買下巨量代幣，而且攻擊會讓這些代幣貶值」。',
+    memo:'<b>口訣</b>：押金多，中籤機率高；作惡，押金被燒；2/3 同意才最終確定。',
+    real:'以太坊真實的做法：驗證者質押 32 ETH（之後的升級放寬了單一驗證者的質押上限）、每 slot 12 秒、每 epoch 32 個 slot，並用 BLS 簽章聚合大量投票，再用 Casper FFG 做最終確定；隨機數由 RANDAO 提供，不是這裡的 PRNG。以太坊同樣使用 secp256k1 簽章，地址是公鑰 Keccak-256 雜湊的後 20 bytes。',
+    legend:[['pl', '驗證者'], ['key', '大戶（可調整）'], ['ct', '本輪提案者'], ['eve', '被罰沒']],
+    quiz:{ q:'權益證明中，某驗證者占全部質押量的 25%，長期看他大約能提出多少區塊？', opts:['大約 25%', '大約 50%', '每個驗證者一樣多'], a:0, why:'提案者依質押比例隨機抽出，抽越多輪，次數越接近質押占比。這也是「有錢才有權」引發的去中心化爭議來源。' },
+    ui(){ return `<div class="row">${slider('wS', '大戶質押量（ETH）', 32, 512, P.whale, 'step="32"')}</div>`; },
+    bind(){ bindSlider('wS', v => { P.whale = v; rebuild(true); }); },
+    build, plan, apply, tick, code,
+    stats:() => [{ k:'大戶占比', v:(stakes()[0] / total() * 100).toFixed(1) + '%' }, { k:'已抽 slot', v:slots }, { k:'總質押', v:total() + ' ETH' }],
+    aux:(i, f) => ID.indexOf(f.k) === 2 && slots ? `已抽 ${slots} 輪，大戶中籤 ${tally[0]} 次（${(tally[0] / slots * 100).toFixed(1)}%，理論 ${(stakes()[0] / total() * 100).toFixed(1)}%）` : '',
     recolor(){ rebuild(true); }
   };
 })());
