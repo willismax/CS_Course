@@ -169,6 +169,18 @@ permalink: /interactive-tools/
 
 ## 🔐 資訊安全
 
+### 🔐 加密演算法 3D 實驗室
+<div style="background: linear-gradient(135deg, #5b3fd0 0%, #2c54d6 100%); padding: 20px; border-radius: 10px; color: white; margin: 20px 0;">
+  <h4 style="color: white; margin-top: 0;">功能特色</h4>
+  <ul style="color: white;">
+    <li>凱撒轉盤、XOR 位元方塊、鎖與鑰匙、DH 混色，用 3D 比喻看懂加密</li>
+    <li>模數時鐘看懂 RSA 與量子電腦如何找週期</li>
+    <li>格點與雜訊直觀理解後量子 ML-KEM，雜湊雪崩看 256 位元翻轉</li>
+    <li>Python 程式碼逐行同步，每個場景附預測題</li>
+  </ul>
+  <a href="../crypto-3d-lab/" style="display: inline-block; padding: 10px 20px; background: white; color: #4a35b8; text-decoration: none; border-radius: 5px; font-weight: 600; margin-top: 10px;">🚀 開始使用</a>
+</div>
+
 ### 🔑 密碼學實驗室
 <div style="background: linear-gradient(135deg, #0f8a6c 0%, #0b6b55 100%); padding: 20px; border-radius: 10px; color: white; margin: 20px 0;">
   <h4 style="color: white; margin-top: 0;">功能特色</h4>

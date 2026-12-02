@@ -1,0 +1,1568 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>加密演算法 3D 實驗室</title>
+<meta name="description" content="用 3D 轉盤、位元方塊、鎖與鑰匙、混色、模數時鐘與格點，直觀理解凱撒、XOR、對稱與非對稱加密、Diffie-Hellman、RSA、後量子格密碼與雜湊，附 Python 程式碼逐行同步。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: mode rail across the top → [3D stage + bit math + subnet table + transport | code + theory], one column under 1060px. Same visual system as the sorting and tree labs. */
+:root{
+  --bg:#E7EBF2; --surface:#F8FAFD; --surface-2:#EEF2F8; --ink:#141B2D; --muted:#59647A; --line:#D1D8E4;
+  --accent:#2C54D6; --accent-ink:#FFFFFF;
+  --net:#2C54D6; --sub:#E0772A; --host:#1FA85B; --cmp:#E7A400; --bad:#E2412F; --cap:#2A3142;
+  --bit0:#D3DAE6; --slab:#8A9BC4;
+  --stage-a:#D9E0EC; --stage-b:#F4F7FB; --floor:#CBD3E1;
+  --code-bg:#F3F6FA; --code-hot:#FFF0B8; --code-hot-bar:#E7A400;
+  --tok-kw:#A8237A; --tok-fn:#2145B5; --tok-num:#B04F08; --tok-str:#2D7A31; --tok-com:#7A8497;
+  --font-display:"Bricolage Grotesque","Noto Sans TC",system-ui,sans-serif;
+  --font-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --radius:12px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D121C; --surface:#141B28; --surface-2:#1A2232; --ink:#E4E9F3; --muted:#8D98AD; --line:#263043;
+    --accent:#7F9BFF; --accent-ink:#0D121C;
+    --net:#6F8DFF; --sub:#FF9A52; --host:#3CD58A; --cmp:#FFC23A; --bad:#FF6A55; --cap:#0B0F17;
+    --bit0:#2A3447; --slab:#4A5A82;
+    --stage-a:#090D15; --stage-b:#18202F; --floor:#1C2434;
+    --code-bg:#10161F; --code-hot:#3A3115; --code-hot-bar:#FFC23A;
+    --tok-kw:#F28BC6; --tok-fn:#8FB0FF; --tok-num:#F3A75F; --tok-str:#8DD592; --tok-com:#68748A;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D121C; --surface:#141B28; --surface-2:#1A2232; --ink:#E4E9F3; --muted:#8D98AD; --line:#263043;
+  --accent:#7F9BFF; --accent-ink:#0D121C;
+  --net:#6F8DFF; --sub:#FF9A52; --host:#3CD58A; --cmp:#FFC23A; --bad:#FF6A55; --cap:#0B0F17;
+  --bit0:#2A3447; --slab:#4A5A82;
+  --stage-a:#090D15; --stage-b:#18202F; --floor:#1C2434;
+  --code-bg:#10161F; --code-hot:#3A3115; --code-hot-bar:#FFC23A;
+  --tok-kw:#F28BC6; --tok-fn:#8FB0FF; --tok-num:#F3A75F; --tok-str:#8DD592; --tok-com:#68748A;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font-body); font-size:15px; line-height:1.6;
+  padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-block:14px 32px;
+}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1500px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.top > *{min-width:0}
+
+/* ---------- header ---------- */
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 28px}
+.brand{display:grid;gap:2px}
+.eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.brand h1{margin:0;font-family:var(--font-display);font-weight:800;font-size:clamp(24px,2.8vw,34px);line-height:1.1;letter-spacing:-.01em;text-wrap:balance}
+.brand h1 b{color:var(--accent);font-weight:800}
+.modes{display:flex;gap:0;overflow-x:auto;max-width:100%;scrollbar-width:thin;border-bottom:1px solid var(--line)}
+.mode-tab{flex:none;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:6px 14px 8px;cursor:pointer;display:grid;gap:0;text-align:left;color:var(--muted);transition:color .15s,border-color .15s}
+.mode-tab .zh{font-weight:700;font-size:15px;line-height:1.3;white-space:nowrap}
+.mode-tab .en{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.02em;opacity:.85;white-space:nowrap}
+.mode-tab:hover{color:var(--ink)}
+.mode-tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.mode-tab[aria-selected="true"] .en{color:var(--accent);opacity:1}
+
+/* ---------- main grid ---------- */
+.grid{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:1060px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:grid;gap:12px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);min-width:0}
+
+/* ---------- stage ---------- */
+.stage{position:relative;height:clamp(340px,56vh,680px);border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);
+  background:radial-gradient(120% 90% at 50% 18%,var(--stage-b) 0%,var(--stage-a) 70%)}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.stage canvas.on-piece{cursor:pointer}
+.hud{position:absolute;pointer-events:none;display:flex;gap:8px}
+.hud > *{pointer-events:auto}
+.chip{background:color-mix(in srgb,var(--surface) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid color-mix(in srgb,var(--line) 85%,transparent);border-radius:10px;padding:8px 12px}
+.hud-tl{top:12px;left:12px;flex-direction:column;align-items:flex-start}
+.hud-title{display:grid;gap:0}
+.hud-title .zh{font-weight:900;font-size:19px;line-height:1.25}
+.hud-title .en{font-family:var(--font-mono);font-size:12.5px;color:var(--muted);font-weight:500}
+.hud-tr{top:12px;right:12px;flex-wrap:wrap;justify-content:flex-end;max-width:62%}
+.stat{display:grid;gap:0;text-align:right;min-width:64px}
+.stat .k{font-size:11px;color:var(--muted);letter-spacing:.04em}
+.stat .v{font-family:var(--font-display);font-weight:700;font-size:21px;line-height:1.15;font-variant-numeric:tabular-nums}
+.hud-bl{left:12px;bottom:12px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:5px 10px;border-radius:7px;cursor:pointer;font-size:13px;color:var(--muted)}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+@media (max-width:560px){.hud-tl{display:none}.hud-tr{max-width:100%}}
+.tip{position:absolute;pointer-events:none;font-family:var(--font-mono);font-size:12.5px;padding:5px 9px;border-radius:7px;background:var(--ink);color:var(--surface);white-space:nowrap;transform:translate(-50%,calc(-100% - 14px));z-index:3}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted)}
+
+/* ---------- narration, bit math, table ---------- */
+.narr{padding:12px 16px;display:grid;gap:10px}
+.narr-row{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.narr-step{font-family:var(--font-mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.narr-text{font-size:16px;font-weight:500;min-width:0;flex:1 1 280px}
+.bitbox{overflow-x:auto;font-family:var(--font-mono);font-size:13px;line-height:1.75;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.bitrow{display:flex;gap:12px;white-space:nowrap;align-items:baseline;min-width:max-content}
+.bitrow .lab{width:34px;color:var(--muted);font-family:var(--font-body);font-size:12px}
+.bitrow .dec{color:var(--muted)}
+.bitrow .dec b{color:var(--ink);font-weight:600}
+.b{display:inline-block;width:.62em;text-align:center}
+.b.n{color:var(--net)}.b.s{color:var(--sub)}.b.h{color:var(--host)}
+.b.one{font-weight:600}
+.b.zero{opacity:.55}
+.b.dot{width:.5em;color:var(--muted);opacity:1}
+.b.raw{width:auto;color:var(--muted)}
+.tblwrap{overflow-x:auto;max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+table.subs{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
+.subs th{position:sticky;top:0;background:var(--surface-2);text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:6px 10px;border-bottom:1px solid var(--line)}
+.subs td{padding:5px 10px;border-bottom:1px solid var(--line);font-family:var(--font-mono);font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.subs td.name{font-family:var(--font-body)}
+.subs tr:last-child td{border-bottom:0}
+.subs tr.hi td{background:color-mix(in srgb,var(--cmp) 26%,transparent)}
+.subs tr.spare td{color:var(--muted)}
+.subs tr.free td{color:var(--muted);font-style:italic}
+.subs tr{cursor:pointer}
+.empty-note{font-size:13px;color:var(--muted);padding:8px 10px}
+
+/* ---------- quiz ---------- */
+.quiz{padding:14px 16px;display:grid;gap:10px;border-color:var(--accent)}
+.quiz h2{margin:0;font-size:13px;letter-spacing:.08em;color:var(--accent);font-weight:700}
+.quiz .q{margin:0;font-size:16px;font-weight:600}
+.qfields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 12px}
+.qf{display:grid;gap:3px;font-size:13px;color:var(--muted)}
+.qf input{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:0 10px;font-family:var(--font-mono);font-size:13.5px;color:var(--ink)}
+.qf.ok input{border-color:var(--host);background:color-mix(in srgb,var(--host) 14%,var(--surface-2))}
+.qf.bad input{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--surface-2))}
+.qf .ans{font-family:var(--font-mono);font-size:12px;color:var(--bad)}
+.qbtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.qscore{font-size:13px;color:var(--muted);margin-left:auto}
+
+/* ---------- transport ---------- */
+.transport{padding:12px 14px;display:grid;gap:12px}
+.t-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.btns{display:flex;gap:6px;align-items:center}
+.btn{height:38px;min-width:38px;padding:0 10px;border:1px solid var(--line);background:var(--surface-2);border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-size:13.5px;transition:background-color .12s,border-color .12s;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn svg{width:16px;height:16px;fill:currentColor}
+.btn.play{width:54px;height:44px;background:var(--accent);color:var(--accent-ink);border-color:transparent;border-radius:12px}
+.btn.play svg{width:20px;height:20px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 18%,var(--surface-2));border-color:var(--accent)}
+.btn.chal[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.timeline{flex:1 1 200px;min-width:0;display:flex;align-items:center;gap:10px}
+input[type=range]{accent-color:var(--accent);width:100%;min-width:0}
+.field{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.field input[type=range]{width:110px}
+.field output{font-family:var(--font-mono);color:var(--ink);min-width:44px;font-variant-numeric:tabular-nums}
+.data-row{border-top:1px solid var(--line);padding-top:12px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{border:1px solid var(--line);background:none;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer;color:var(--muted)}
+.pill:hover{color:var(--ink);border-color:var(--accent)}
+.pill[aria-pressed="true"]{color:var(--accent-ink);background:var(--accent);border-color:transparent}
+.form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 100%}
+.form label{font-size:13px;color:var(--muted)}
+.form input,.form select{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:0 10px;font-family:var(--font-mono);font-size:13px;min-width:0}
+.form input.wide{flex:1 1 220px}
+.form input.num{width:80px}
+.form .btn{height:34px}
+.hint{font-size:12.5px;color:var(--muted);margin:0}
+.hint kbd{font-family:var(--font-mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface-2);color:var(--ink)}
+.err{color:var(--bad);font-size:13px;margin:0}
+.note{color:var(--muted);font-size:13px;margin:0}
+
+/* ---------- code panel ---------- */
+.code-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 0 14px;flex-wrap:wrap}
+.code-head h2,.theory h2{margin:0;font-size:13px;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.langs{display:inline-flex;border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
+.langs button{border:0;background:none;border-radius:7px;padding:4px 12px;cursor:pointer;font-family:var(--font-mono);font-size:12.5px;color:var(--muted)}
+.langs button[aria-selected="true"]{background:var(--ink);color:var(--surface)}
+.code-tools{display:flex;gap:8px;align-items:center}
+.btn.small{height:30px;font-size:12.5px;padding:0 10px}
+.code{position:relative;margin:10px 0 0;background:var(--code-bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line);max-height:min(560px,62vh);overflow:auto;font-family:var(--font-mono);font-size:12.8px;line-height:1.62;padding:8px 0;tab-size:4}
+@media (max-width:1060px){.code{max-height:none}}
+.ln{display:flex;white-space:pre;padding-right:16px;min-width:max-content;border-left:3px solid transparent;transition:background-color .18s}
+.ln .no{flex:none;width:38px;text-align:right;padding-right:14px;color:var(--tok-com);user-select:none;opacity:.8}
+.ln.hot{background:var(--code-hot);border-left-color:var(--code-hot-bar)}
+.ln.hot .no{color:var(--ink);opacity:1;font-weight:600}
+.t-kw{color:var(--tok-kw);font-weight:600}.t-fn{color:var(--tok-fn)}.t-num{color:var(--tok-num)}.t-str{color:var(--tok-str)}.t-com{color:var(--tok-com);font-style:italic}
+.run{padding:10px 14px 12px;font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.run code{font-family:var(--font-mono);font-size:12px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:2px 7px;overflow-wrap:anywhere}
+
+/* ---------- theory ---------- */
+.theory{padding:14px 16px 16px;display:grid;gap:12px}
+.idea,.memo{margin:0;font-size:15px;max-width:62ch}
+.memo{font-size:14px;color:var(--muted);border-left:3px solid var(--accent);padding-left:10px}
+.memo b{color:var(--ink)}
+.cx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cx div{padding:8px 10px;display:grid;gap:0;border-right:1px solid var(--line);min-width:0}
+.cx div:last-child{border-right:0}
+.cx .k{font-size:11px;color:var(--muted)}
+.cx .v{font-family:var(--font-mono);font-size:13px;font-weight:600;overflow-wrap:anywhere}
+@media (max-width:460px){.cx{grid-template-columns:repeat(2,minmax(0,1fr))}.cx div:nth-child(2){border-right:0}.cx div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin:0;padding:0;list-style:none}
+.legend li{display:flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:3px;flex:none}
+.ref{margin:0;font-size:13px;color:var(--muted)}
+.ref table{border-collapse:collapse;font-family:var(--font-mono);font-size:12px;margin-top:4px}
+.ref td,.ref th{border:1px solid var(--line);padding:2px 8px;text-align:right}
+.ref th{font-weight:600;color:var(--ink);background:var(--surface-2)}
+
+/* 加密實驗室補充 */
+:root{--ct:#8B5CF6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ct:#B79CFF}}
+:root[data-theme="dark"]{--ct:#B79CFF}
+.brand-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.theme{height:32px;padding:0 12px;border:1px solid var(--line);background:var(--surface);border-radius:9px;cursor:pointer;font-size:13px;color:var(--muted)}
+.theme:hover{color:var(--ink);border-color:var(--accent)}
+.top .modes{order:3;flex:1 1 100%}
+.ctrlbox{display:grid;gap:10px;padding:12px 14px}
+.ctrlbox:empty{display:none}
+.ctrlbox .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.ctrlbox label{font-size:13px;color:var(--muted)}
+.ctrlbox input[type=text],.ctrlbox input[type=number],.ctrlbox select{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:0 10px;font-family:var(--font-mono);font-size:13px;min-width:0;color:var(--ink)}
+.ctrlbox input[type=text]{width:12em}
+.ctrlbox .field input[type=range]{width:150px}
+.aux{overflow-x:auto;font-family:var(--font-mono);font-size:13px;line-height:1.7;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.aux:empty{display:none}
+.aux .pl{color:var(--net)}.aux .ky{color:var(--cmp)}.aux .ci{color:var(--ct)}.aux .gd{color:var(--host)}.aux .bd{color:var(--bad)}
+.quiz .opts{display:flex;flex-wrap:wrap;gap:8px}
+.quiz .opts button{border:1px solid var(--line);background:var(--surface-2);border-radius:9px;padding:6px 12px;cursor:pointer;font-size:14px;text-align:left}
+.quiz .opts button:hover{border-color:var(--accent)}
+.quiz .opts button.right{border-color:var(--host);background:color-mix(in srgb,var(--host) 16%,var(--surface-2))}
+.quiz .opts button.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--surface-2))}
+.quiz .why{margin:0;font-size:14px;color:var(--muted)}
+.real{margin:0;font-size:13.5px;color:var(--muted);border-left:3px solid var(--bad);padding-left:10px}
+.real b{color:var(--ink)}
+.sw.ct{background:var(--ct)}.sw.key{background:var(--cmp)}.sw.pl{background:var(--net)}.sw.ok{background:var(--host)}.sw.eve{background:var(--bad)}
+.foot{font-size:12.5px;color:var(--muted);display:flex;gap:6px 18px;flex-wrap:wrap}
+.foot a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="eyebrow">Cryptography Lab · 3D</span>
+      <div class="brand-row"><h1>加密演算法 <b>3D</b> 實驗室</h1><button class="theme" type="button" id="themeBtn" aria-label="切換深色或淺色">切換深淺色</button></div>
+    </div>
+    <nav class="modes" id="modes" role="tablist" aria-label="選擇演算法"></nav>
+  </header>
+
+  <main class="grid">
+    <section class="col" aria-label="動畫區">
+      <div class="stage" id="stage">
+        <div class="hud hud-tl">
+          <div class="chip hud-title"><span class="zh" id="hudZh"></span><span class="en" id="hudEn"></span></div>
+        </div>
+        <div class="hud hud-tr" id="hudStats"></div>
+        <div class="hud hud-bl">
+          <div class="chip seg" role="group" aria-label="視角">
+            <button type="button" data-view="front" aria-pressed="true">預設</button>
+            <button type="button" data-view="top" aria-pressed="false">俯視</button>
+            <button type="button" data-view="side" aria-pressed="false">側視</button>
+          </div>
+          <div class="chip seg"><button type="button" id="spinBtn" aria-pressed="false">自動旋轉</button></div>
+        </div>
+      </div>
+
+      <div class="panel narr">
+        <div class="narr-row">
+          <span class="narr-step" id="stepLbl">步驟 0 / 0</span>
+          <span class="narr-text" id="narr" aria-live="polite">載入中…</span>
+        </div>
+        <div class="aux" id="aux" aria-label="數值與運算"></div>
+      </div>
+
+      <div class="panel transport">
+        <div class="t-row">
+          <div class="btns">
+            <button class="btn" type="button" id="bFirst" aria-label="回到開頭" title="回到開頭"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+            <button class="btn" type="button" id="bPrev" aria-label="上一步" title="上一步 (←)"><svg viewBox="0 0 24 24"><path d="M15.5 5v14L5 12z"/><path d="M17 5h2v14h-2z"/></svg></button>
+            <button class="btn play" type="button" id="bPlay" aria-label="播放" title="播放／暫停 (空白鍵)"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 4.5v15L19.5 12z"/></svg></button>
+            <button class="btn" type="button" id="bNext" aria-label="下一步" title="下一步 (→)"><svg viewBox="0 0 24 24"><path d="M8.5 5v14L19 12z"/><path d="M5 5h2v14H5z"/></svg></button>
+            <button class="btn" type="button" id="bLast" aria-label="跳到結果" title="跳到結果"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+          </div>
+          <div class="timeline"><input type="range" id="timeline" min="0" max="0" value="0" aria-label="時間軸"></div>
+          <div class="field"><label for="speed">速度</label><input type="range" id="speed" min="1" max="10" value="3"><output id="speedOut" for="speed">3</output></div>
+        </div>
+        <p class="hint">拖曳畫面旋轉、滾輪或雙指縮放。快捷鍵：<kbd>空白</kbd> 播放、<kbd>←</kbd><kbd>→</kbd> 單步。請不要在這裡輸入真實密碼。</p>
+      </div>
+
+      <div class="panel ctrlbox" id="ctrl"></div>
+
+      <div class="panel quiz" id="quiz">
+        <h2>先猜猜看</h2>
+        <p class="q" id="qText"></p>
+        <div class="opts" id="qOpts"></div>
+        <p class="why" id="qWhy" hidden></p>
+      </div>
+    </section>
+
+    <aside class="col" aria-label="程式碼與說明">
+      <section class="panel">
+        <div class="code-head">
+          <h2>範例程式碼（Python）</h2>
+          <div class="code-tools"><button class="btn small" type="button" id="copyBtn">複製</button></div>
+        </div>
+        <div class="code" id="code" tabindex="0" aria-label="程式碼，亮起的那一行對應目前步驟"></div>
+        <div class="run"><span>執行：</span><code id="runCmd"></code></div>
+      </section>
+
+      <section class="panel theory">
+        <h2>原理與口訣</h2>
+        <p class="idea" id="idea"></p>
+        <p class="memo" id="memo"></p>
+        <ul class="legend" id="legend" aria-label="顏色說明"></ul>
+        <p class="real" id="real"></p>
+        <div class="foot"><a href="https://hackmd.io/@wiimax/BJ00tC-dlg">第 1 章講義</a><a href="../security-crypto-lab/">密碼學實驗室（數字版）</a><a href="../subnet-lab/">IP 切割 3D 實驗室</a></div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HAS3 = typeof THREE !== 'undefined';
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SCENES = [];
+const COL = {};
+let gl = HAS3, renderer, scene3, camera, controls, group, platform;
+const stage = $('#stage');
+
+/* ---------- 數學小工具 ---------- */
+const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+function modpow(b, e, m){ let r = 1n; b = BigInt(b) % BigInt(m); e = BigInt(e); const M = BigInt(m); while (e > 0n){ if (e & 1n) r = r * b % M; b = b * b % M; e >>= 1n; } return Number(r); }
+function modinv(a, m){ let [t, nt, r, nr] = [0, 1, m, a % m]; while (nr){ const q = Math.floor(r / nr); [t, nt] = [nt, t - q * nt]; [r, nr] = [nr, r - q * nr]; } return (t + m) % m; }
+const bits8 = v => v.toString(2).padStart(8, '0');
+
+/* ---------- 顏色 ---------- */
+function readColors(){
+  const cs = getComputedStyle(document.documentElement), g = n => new THREE.Color(cs.getPropertyValue(n).trim() || '#888888');
+  Object.assign(COL, { net:g('--net'), key:g('--cmp'), sub:g('--sub'), host:g('--host'), bad:g('--bad'), ct:g('--ct'), floor:g('--floor'), muted:g('--muted'), accent:g('--accent'), bit0:g('--bit0'), ink:g('--ink'), cap:g('--cap') });
+}
+
+/* ---------- 文字標籤（Sprite） ---------- */
+function rr(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function labelCanvas(text, o = {}){
+  const size = o.size || 56, cv = o.canvas || document.createElement('canvas'), ctx = cv.getContext('2d');
+  const font = `800 ${size}px ${o.mono ? '"JetBrains Mono",monospace' : '"Noto Sans TC","Microsoft JhengHei",sans-serif'}`;
+  ctx.font = font;
+  const w = Math.max(8, Math.ceil(ctx.measureText(text).width) + Math.round(size * (o.pill ? 0.9 : 0.5))), h = Math.ceil(size * 1.35);
+  cv.width = w; cv.height = h;
+  ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  if (o.pill){ ctx.fillStyle = o.pill; rr(ctx, 0, 0, w, h, h / 2); ctx.fill(); }
+  else { ctx.lineWidth = size * 0.17; ctx.strokeStyle = 'rgba(8,12,22,.78)'; ctx.strokeText(text, w / 2, h / 2 + size * 0.04); }
+  ctx.fillStyle = o.color || '#fff'; ctx.fillText(text, w / 2, h / 2 + size * 0.04);
+  return cv;
+}
+function mkLabel(text, o = {}){
+  const cv = labelCanvas(text, o), tex = new THREE.CanvasTexture(cv);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, transparent:true, depthWrite:false, depthTest:o.depthTest ?? false }));
+  sp.userData = { cv, text, o, h:o.h || 0.5 };
+  sp.scale.set(sp.userData.h * cv.width / cv.height, sp.userData.h, 1);
+  sp.renderOrder = 8;
+  return sp;
+}
+function setLabel(sp, text){
+  if (sp.userData.text === text) return;
+  sp.userData.text = text;
+  labelCanvas(text, Object.assign({}, sp.userData.o, { canvas:sp.userData.cv }));
+  sp.material.map.dispose(); sp.material.map = new THREE.CanvasTexture(sp.userData.cv); sp.material.needsUpdate = true;
+  const asp = sp.userData.cv.width / sp.userData.cv.height;
+  sp.scale.x = sp.scale.y * asp;
+  const n = NODES.get(sp.userData.name); if (n) n.s.x = n.s.y * asp;
+}
+
+/* ---------- 幾何與材質 ---------- */
+const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color:c, roughness:.42, metalness:.08 }, o));
+function shade(m){ m.castShadow = true; m.receiveShadow = true; return m; }
+const box = (w, h, d, c, o) => shade(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, o)));
+const cyl = (rt, rb, h, c, o, seg = 36) => shade(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(c, o)));
+const sph = (r, c, o) => shade(new THREE.Mesh(new THREE.SphereGeometry(r, 28, 18), mat(c, o)));
+const tor = (R, r, c, arc = Math.PI * 2, o) => shade(new THREE.Mesh(new THREE.TorusGeometry(R, r, 12, 36, arc), mat(c, o)));
+function beamT(a, b, th){ // 兩點之間的細圓柱：回傳 tween 目標
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), len = Math.max(0.001, d.length());
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+  const e = new THREE.Euler().setFromQuaternion(q);
+  return { p:A.add(B).multiplyScalar(0.5).toArray(), s:[th, len, th], r:[e.x, e.y, e.z] };
+}
+const beamMesh = (c, o) => { const m = cyl(1, 1, 1, c, o, 12); m.castShadow = false; return m; };
+
+/* ---------- 可補間的節點 ---------- */
+const NODES = new Map();
+function setOp(o, v){ o.traverse(x => { const m = x.material; if (m){ m.transparent = true; m.opacity = v * (m.userData.base ?? 1); if (x.isSprite) m.depthWrite = false; } }); }
+function reg(name, obj, init = {}){
+  obj.userData.name = name;
+  const o = init.o ?? 1;
+  if (init.p) obj.position.set(...init.p);
+  if (init.s != null) typeof init.s === 'number' ? obj.scale.setScalar(init.s) : obj.scale.set(...init.s);
+  if (init.r) obj.rotation.set(...init.r);
+  const n = { obj, p:obj.position.clone(), s:obj.scale.clone(), rot:new THREE.Vector3(obj.rotation.x, obj.rotation.y, obj.rotation.z), o, oc:o, lastOp:-1, c:null };
+  setOp(obj, o); obj.visible = o > 0.01; n.lastOp = o;
+  NODES.set(name, n); group.add(obj);
+  return obj;
+}
+function T(name, t){
+  const n = NODES.get(name); if (!n || !t) return;
+  if (t.p) n.p.set(...t.p);
+  if (t.s != null) typeof t.s === 'number' ? n.s.setScalar(t.s) : n.s.set(...t.s);
+  if (t.r) n.rot.set(...t.r);
+  if (t.o != null) n.o = t.o;
+  if (t.c != null) n.c = new THREE.Color(t.c);
+}
+const matOf = o => o.material && o.material.color ? o.material : null;
+function stepNodes(dt, instant){
+  const k = instant || reduceMotion ? 1 : 1 - Math.exp(-dt * 9);
+  NODES.forEach(n => {
+    const o = n.obj;
+    o.position.lerp(n.p, k); o.scale.lerp(n.s, k);
+    o.rotation.x += (n.rot.x - o.rotation.x) * k; o.rotation.y += (n.rot.y - o.rotation.y) * k; o.rotation.z += (n.rot.z - o.rotation.z) * k;
+    n.oc += (n.o - n.oc) * k; if (Math.abs(n.o - n.oc) < 0.004) n.oc = n.o;
+    o.visible = n.oc > 0.01;
+    if (n.oc !== n.lastOp){ setOp(o, n.oc); n.lastOp = n.oc; }
+    if (n.c){ const m = matOf(o); if (m){ m.color.lerp(n.c, k); if (m.emissive && m.userData.glow) m.emissive.copy(m.color).multiplyScalar(m.userData.glow); } }
+  });
+}
+function settle(){ stepNodes(1, true); }
+function disposeGroup(){
+  group.traverse(x => {
+    if (x.geometry) x.geometry.dispose();
+    const m = x.material; if (m){ (Array.isArray(m) ? m : [m]).forEach(mm => { if (mm.map) mm.map.dispose(); mm.dispose(); }); }
+  });
+  scene3.remove(group);
+  group = new THREE.Group(); scene3.add(group);
+  NODES.clear();
+}
+
+/* ---------- 場景初始化 ---------- */
+function initScene(){
+  try { renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true }); } catch (e) { gl = false; }
+  if (!gl || !HAS3 || !THREE.OrbitControls){
+    gl = false;
+    const d = document.createElement('div'); d.className = 'nogl'; d.textContent = '這個瀏覽器無法啟用 WebGL，3D 畫面無法顯示；下方的說明與程式碼仍可使用。';
+    stage.appendChild(d); return;
+  }
+  readColors();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  stage.prepend(renderer.domElement);
+  scene3 = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(36, 1, 0.1, 300);
+  scene3.add(new THREE.HemisphereLight(0xffffff, 0x7c86a0, 0.85));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+  sun.position.set(6, 18, 12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left:-18, right:18, top:18, bottom:-18, near:1, far:70 });
+  sun.shadow.bias = -0.0006; scene3.add(sun);
+  const rim = new THREE.DirectionalLight(0xa9b8ff, 0.35); rim.position.set(-9, 7, -12); scene3.add(rim);
+  platform = new THREE.Mesh(new THREE.CylinderGeometry(17, 17.4, 0.5, 120), new THREE.MeshStandardMaterial({ color:COL.floor, roughness:.92 }));
+  platform.position.y = -0.25; platform.receiveShadow = true; scene3.add(platform);
+  group = new THREE.Group(); scene3.add(group);
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 5; controls.maxDistance = 70; controls.maxPolarAngle = Math.PI * 0.49; controls.autoRotateSpeed = 0.9;
+  controls.addEventListener('start', () => { cam.userMoved = true; cam.fly = null; });
+  new ResizeObserver(resize).observe(stage);
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  (mq.addEventListener ? mq.addEventListener('change', themeChanged) : mq.addListener(themeChanged));
+  new MutationObserver(themeChanged).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+}
+function themeChanged(){ if (!gl) return; readColors(); platform.material.color.copy(COL.floor); if (S && S.recolor) S.recolor(); }
+
+/* ---------- 鏡頭 ---------- */
+const cam = { userMoved:false, fly:null, view:'front' };
+let camKey = '';
+function camPose(view){
+  const c = S.cam || { pos:[0, 12, 17], tgt:[0, 0, 0] }, tgt = new THREE.Vector3(...c.tgt), pos = new THREE.Vector3(...c.pos), off = pos.clone().sub(tgt), d = off.length();
+  if (view === 'top') off.set(0, 1, 0.22).normalize().multiplyScalar(d * 1.08);
+  else if (view === 'side') off.set(1, 0.38, 0.12).normalize().multiplyScalar(d);
+  return { p:tgt.clone().add(off), t:tgt };
+}
+function goView(view, instant){
+  if (!gl || !S) return;
+  cam.view = view; cam.userMoved = false;
+  $$('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+  const pose = camPose(view), off = pose.p.clone().sub(pose.t), asp = camera.aspect || 1.6, hf = Math.tan(camera.fov * Math.PI / 360);
+  const need = ((S.fitW || 9) / (hf * asp)) * (stage.clientWidth < 560 ? .92 : 1.04), want = Math.max(off.length(), need);
+  pose.p.copy(pose.t).add(off.normalize().multiplyScalar(want));
+  if (instant || reduceMotion){ camera.position.copy(pose.p); controls.target.copy(pose.t); controls.update(); cam.fly = null; return; }
+  cam.fly = { p0:camera.position.clone(), t0:controls.target.clone(), p1:pose.p, t1:pose.t, t:0 };
+}
+function resize(){
+  if (!gl) return;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
+  if (!cam.userMoved) goView(cam.view, true);
+}
+
+/* ---------- 程式碼面板 ---------- */
+const KW = new Set('def return for in if else elif while import from print range True False None and or not as lambda with pass'.split(' '));
+function highlight(line){
+  const re = /(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(0b[01]+|\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*)\b(?=\()|\b([A-Za-z_]\w*)\b/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(line))){
+    out += esc(line.slice(last, m.index)); last = re.lastIndex;
+    if (m[1]) out += `<span class="t-com">${esc(m[1])}</span>`;
+    else if (m[2]) out += `<span class="t-str">${esc(m[2])}</span>`;
+    else if (m[3]) out += `<span class="t-num">${esc(m[3])}</span>`;
+    else if (m[4]) out += KW.has(m[4]) ? `<span class="t-kw">${m[4]}</span>` : `<span class="t-fn">${m[4]}</span>`;
+    else out += KW.has(m[5]) ? `<span class="t-kw">${m[5]}</span>` : esc(m[5]);
+  }
+  return out + esc(line.slice(last));
+}
+let codeLines = [];
+function renderCode(){
+  const src = S.code().split('\n');
+  $('#code').innerHTML = '';
+  codeLines = src.map((raw, i) => {
+    const m = raw.match(/#@([\w,]+)/), tags = m ? m[1].split(',') : [], text = raw.replace(/\s*#@[\w,]+/, '');
+    const d = document.createElement('div'); d.className = 'ln';
+    d.innerHTML = `<span class="no">${i + 1}</span><span class="tx">${highlight(text) || ' '}</span>`;
+    $('#code').appendChild(d);
+    return { el:d, tags, text };
+  });
+  $('#runCmd').textContent = S.run || 'python demo.py（需先 pip install cryptography）';
+  markCode(true);
+}
+function markCode(scroll){
+  const f = st.frames[st.idx]; if (!f) return;
+  let first = null;
+  codeLines.forEach(l => { const hot = !!f.tag && l.tags.includes(f.tag); l.el.classList.toggle('hot', hot); if (hot && !first) first = l.el; });
+  if (first && scroll !== false){ const c = $('#code'), top = first.offsetTop - c.clientHeight / 3; c.scrollTo({ top:Math.max(0, top), behavior:reduceMotion ? 'auto' : 'smooth' }); }
+}
+
+/* ---------- 狀態、播放 ---------- */
+const st = { mode:-1, frames:[], idx:0, playing:false, acc:0, speed:3 };
+let S = null;
+const el = { narr:$('#narr'), step:$('#stepLbl'), tl:$('#timeline'), aux:$('#aux'), stats:$('#hudStats'), play:$('#playIcon') };
+const PLAY = 'M7 4.5v15L19.5 12z', PAUSE = 'M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z';
+
+function renderUI(){
+  const f = st.frames[st.idx]; if (!f) return;
+  el.step.textContent = `步驟 ${st.idx + 1} / ${st.frames.length}`;
+  el.narr.innerHTML = f.n;
+  el.tl.max = st.frames.length - 1; el.tl.value = st.idx;
+  el.play.firstElementChild.setAttribute('d', st.playing ? PAUSE : PLAY);
+  $('#bPlay').setAttribute('aria-label', st.playing ? '暫停' : '播放');
+  el.aux.innerHTML = S.aux ? S.aux(st.idx, f) || '' : '';
+  const stats = S.stats ? S.stats(st.idx, f) : [];
+  el.stats.innerHTML = stats.map(s => `<div class="chip stat"><span class="k">${s.k}</span><span class="v">${s.v}</span></div>`).join('');
+  markCode();
+}
+function go(i){
+  st.idx = clamp(i, 0, st.frames.length - 1);
+  if (S.apply) S.apply(st.idx, st.frames[st.idx]);
+  if (gl && S.cam){ const key = JSON.stringify(S.cam); if (key !== camKey){ camKey = key; if (!cam.userMoved) goView(cam.view); } }
+  renderUI();
+}
+function play(){ if (st.idx >= st.frames.length - 1) go(0); st.playing = true; st.acc = 0.999; renderUI(); }
+function pause(){ st.playing = false; renderUI(); }
+
+function rebuild(keep){
+  if (gl){ disposeGroup(); S.build(); }
+  st.frames = S.plan();
+  const i = keep ? Math.min(st.idx, st.frames.length - 1) : 0;
+  st.idx = i;
+  if (S.apply) S.apply(i, st.frames[i]);
+  if (gl) settle();
+  renderCode(); renderUI();
+}
+function setMode(k, fromHash){
+  if (k === st.mode) return;
+  pause(); st.mode = k; S = SCENES[k];
+  $$('.mode-tab').forEach((b, i) => b.setAttribute('aria-selected', String(i === k)));
+  $('#hudZh').textContent = S.zh; $('#hudEn').textContent = S.en;
+  $('#idea').innerHTML = S.idea; $('#memo').innerHTML = S.memo; $('#real').innerHTML = '<b>和真實世界的差別：</b>' + S.real;
+  $('#legend').innerHTML = (S.legend || []).map(l => `<li><span class="sw ${l[0]}"></span>${l[1]}</li>`).join('');
+  $('#ctrl').innerHTML = S.ui ? S.ui() : ''; if (S.bind) S.bind($('#ctrl'));
+  renderQuiz();
+  if (!fromHash) history.replaceState(null, '', '#' + S.id);
+  document.title = `${S.zh}｜加密演算法 3D 實驗室`;
+  rebuild(false);
+  if (gl){ cam.userMoved = false; camKey = JSON.stringify(S.cam); goView('front', true); }
+}
+function renderQuiz(){
+  const q = S.quiz; $('#qText').textContent = q.q; $('#qWhy').hidden = true;
+  $('#qOpts').innerHTML = '';
+  q.opts.forEach((t, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
+    b.onclick = () => { $$('#qOpts button').forEach((x, j) => { x.disabled = true; x.classList.toggle('right', j === q.a); if (j === i && i !== q.a) x.classList.add('wrong'); }); $('#qWhy').textContent = (i === q.a ? '答對了。' : '再想想。') + q.why; $('#qWhy').hidden = false; };
+    $('#qOpts').appendChild(b);
+  });
+}
+
+/* ---------- 迴圈 ---------- */
+let lastT = performance.now();
+function loop(now){
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (st.playing){
+    st.acc += dt * st.speed * 0.45;
+    if (st.acc >= 1){ st.acc = 0; if (st.idx >= st.frames.length - 1) pause(); else go(st.idx + 1); }
+  }
+  if (gl && S){
+    if (S.tick) S.tick(dt, st.idx, st.frames[st.idx]);
+    stepNodes(dt, false);
+    if (cam.fly){
+      const f = cam.fly; f.t = Math.min(1, f.t + dt / 0.9); const e = f.t * f.t * (3 - 2 * f.t);
+      camera.position.lerpVectors(f.p0, f.p1, e); controls.target.lerpVectors(f.t0, f.t1, e);
+      if (f.t >= 1) cam.fly = null;
+    }
+    controls.update(); renderer.render(scene3, camera);
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ---------- 事件 ---------- */
+function bindUI(){
+  $('#bFirst').onclick = () => { pause(); go(0); };
+  $('#bPrev').onclick = () => { pause(); go(st.idx - 1); };
+  $('#bNext').onclick = () => { pause(); go(st.idx + 1); };
+  $('#bLast').onclick = () => { pause(); go(st.frames.length - 1); };
+  $('#bPlay').onclick = () => st.playing ? pause() : play();
+  el.tl.oninput = () => { const v = +el.tl.value; pause(); go(v); };
+  $('#speed').oninput = e => { st.speed = +e.target.value; $('#speedOut').textContent = e.target.value; };
+  $$('[data-view]').forEach(b => b.onclick = () => goView(b.dataset.view));
+  $('#spinBtn').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); if (controls) controls.autoRotate = on; };
+  $('#copyBtn').onclick = async e => { const t = S.code().replace(/[ 	]*#@[\w,]+/g, ''); try { await navigator.clipboard.writeText(t); e.currentTarget.textContent = '已複製'; } catch (_) { e.currentTarget.textContent = '請手動選取'; } setTimeout(() => e.currentTarget.textContent = '複製', 1400); };
+  document.addEventListener('keydown', e => {
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return;
+    if (e.key === ' ' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); st.playing ? pause() : play(); }
+    else if (e.key === 'ArrowRight' && e.target.type !== 'range'){ pause(); go(st.idx + 1); }
+    else if (e.key === 'ArrowLeft' && e.target.type !== 'range'){ pause(); go(st.idx - 1); }
+  });
+  const root = document.documentElement, darkQ = matchMedia('(prefers-color-scheme: dark)');
+  $('#themeBtn').onclick = () => { const dark = root.dataset.theme ? root.dataset.theme === 'dark' : darkQ.matches; root.dataset.theme = dark ? 'light' : 'dark'; try { localStorage.setItem('crypto3d-theme', root.dataset.theme); } catch (e) {} };
+  try { const t = localStorage.getItem('crypto3d-theme'); if (t) root.dataset.theme = t; } catch (e) {}
+}
+/* 通用的子模式／滑桿輔助 */
+const pills = (id, items, cur) => `<div class="pills" id="${id}" role="group">${items.map(([v, t]) => `<button type="button" class="pill" data-v="${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div>`;
+function bindPills(root, id, fn){ $$(`#${id} .pill`).forEach(b => b.onclick = () => { $$(`#${id} .pill`).forEach(x => x.setAttribute('aria-pressed', String(x === b))); fn(b.dataset.v); }); }
+const slider = (id, label, min, max, val, extra = '') => `<div class="field"><label for="${id}">${label}</label><input type="range" id="${id}" min="${min}" max="${max}" value="${val}" ${extra}><output id="${id}O">${val}</output></div>`;
+function bindSlider(id, fn){ const e = $('#' + id); e.oninput = () => { $('#' + id + 'O').textContent = e.value; fn(+e.value); }; }
+
+SCENES.push((() => {
+  const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', STEP = Math.PI * 2 / 26, R1 = 5.4, R2 = 3.8;
+  const P = { k:3, msg:'ATTACK AT DAWN', dir:1 };
+  const ang = i => i * STEP, pos = (R, i, y = 0) => [R * Math.sin(ang(i)), y, -R * Math.cos(ang(i))];
+  const sh = (ch, k) => AZ[((AZ.indexOf(ch) + k) % 26 + 26) % 26];
+  const run = (s, k) => [...s].map(c => AZ.includes(c) ? sh(c, k) : c).join('');
+  let inner, outerT = [], innerT = [], rowIn = [], rowOut = [], rowMark, beam, freqP = [], freqC = [], trial, trialT = 0, trialN = 1, outStr = '';
+  const chars = () => [...P.msg];
+  const inStr = () => P.msg;
+  const result = () => run(P.msg, P.dir * P.k);
+
+  function build(){
+    outStr = result();
+    outerT = []; innerT = []; rowIn = []; rowOut = []; freqP = []; freqC = [];
+    for (let i = 0; i < 26; i++){
+      const t = reg('ot' + i, box(1.2, .3, 1.2, COL.net), { p:pos(R1, i, .15), r:[0, -ang(i), 0] });
+      reg('ol' + i, mkLabel(AZ[i], { size:56, h:.62 }), { p:pos(R1, i, .62) });
+      outerT.push(t);
+    }
+    inner = reg('inner', new THREE.Group(), {});
+    for (let j = 0; j < 26; j++){
+      const t = box(1.1, .3, 1.1, COL.key); t.position.set(...pos(R2, j, .35)); t.rotation.y = -ang(j); inner.add(t); innerT.push(t);
+      const l = mkLabel(AZ[j], { size:56, h:.58 }); l.position.set(...pos(R2, j, .82)); inner.add(l);
+    }
+    const hub = cyl(1.5, 1.5, .5, COL.cap); hub.position.y = .25; group.add(hub);
+    const n = chars().length;
+    chars().forEach((c, i) => {
+      const x = (i - (n - 1) / 2) * 0.95;
+      rowIn.push(reg('ri' + i, mkLabel(c === ' ' ? '·' : c, { size:60, h:.7, pill:'rgba(44,84,214,.92)' }), { p:[x, .5, 7.4], o:1 }));
+      rowOut.push(reg('ro' + i, mkLabel(outStr[i] === ' ' ? '·' : outStr[i], { size:60, h:.7, pill:'rgba(139,92,246,.95)' }), { p:[x, .5, 8.8], o:0 }));
+    });
+    reg('rowLblIn', mkLabel(P.dir === 1 ? '明文' : '密文', { size:44, h:.5, pill:'rgba(20,27,45,.8)' }), { p:[-(n / 2) * .95 - 1.7, .5, 7.4] });
+    reg('rowLblOut', mkLabel(P.dir === 1 ? '密文' : '明文', { size:44, h:.5, pill:'rgba(20,27,45,.8)' }), { p:[-(n / 2) * .95 - 1.7, .5, 8.8] });
+    rowMark = reg('mark', mkLabel('▼', { size:60, h:.55, color:'#E7A400' }), { p:[0, 1.5, 7.4], o:0 });
+    beam = reg('beam', beamMesh(COL.accent, { emissive:COL.accent, emissiveIntensity:.6 }), { p:[0, .6, -4.6], s:[.16, 1.6, .16], o:0 });
+    // 字母頻率長條
+    const cnt = s => AZ.split('').map(c => s.split(c).length - 1);
+    const cp = cnt(inStr().toUpperCase()), cc = cnt(outStr);
+    for (let i = 0; i < 26; i++){
+      const x = (i - 12.5) * .56;
+      freqP.push(reg('fp' + i, box(.4, 1, .4, COL.net), { p:[x, .02, -8.0], s:[1, .02, 1], o:0 }));
+      freqC.push(reg('fc' + i, box(.4, 1, .4, COL.ct), { p:[x, .02, -9.2], s:[1, .02, 1], o:0 }));
+      reg('fx' + i, mkLabel(AZ[i], { size:36, h:.34 }), { p:[x, .22, -7.1], o:0 });
+    }
+    S.cnt = { p:cp, c:cc };
+    reg('fLbP', mkLabel('明文字母出現次數', { size:40, h:.42, pill:'rgba(44,84,214,.9)' }), { p:[-8.4, .7, -8.0], o:0 });
+    reg('fLbC', mkLabel('密文字母出現次數', { size:40, h:.42, pill:'rgba(139,92,246,.9)' }), { p:[-8.4, .7, -9.2], o:0 });
+    trial = reg('trial', mkLabel('', { size:52, h:.6, pill:'rgba(20,27,45,.88)', mono:true }), { p:[0, 2.4, 0], o:0 });
+  }
+
+  function plan(){
+    const F = [], k = P.k, enc = P.dir === 1;
+    F.push({ kind:'intro', tag:'def', n:`兩個轉盤：外圈是<b style="color:var(--net)">${enc ? '明文' : '密文'}</b>字母（固定），內圈是<b style="color:var(--cmp)">${enc ? '密文' : '明文'}</b>字母（可轉動）。目前兩圈對齊，A 對 A，等於沒加密。` });
+    F.push({ kind:'rot', tag:'shift', n:`金鑰 <b>k = ${k}</b>：把內圈轉 ${k} 格。現在外圈每個字母，對面都是它往後數 ${k} 個的字母。${k === 0 ? '（k=0 等於沒加密。）' : ''}` });
+    chars().forEach((c, i) => {
+      if (c === ' ' || !AZ.includes(c)) F.push({ kind:'letter', i, c, space:true, tag:'space', n:`第 ${i + 1} 個字元是空白，原樣照抄。` });
+      else {
+        const o = sh(c, P.dir * k);
+        F.push({ kind:'letter', i, c, o, tag:'shift', n: enc ? `外圈 <b>${c}</b> → 看內圈對面 → 得到 <b>${o}</b>（${c} 往後數 ${k} 格）。` : `內圈 <b>${c}</b> → 看外圈對面 → 得到 <b>${o}</b>（${c} 往回數 ${k} 格）。` });
+      }
+    });
+    F.push({ kind:'done', tag:'ret', n: enc ? `加密完成：<b>${esc(inStr())}</b> → <b>${esc(outStr)}</b>。解密就是把內圈反方向轉回去。` : `解密完成：還原成 <b>${esc(outStr)}</b>。` });
+    F.push({ kind:'freq', tag:'ret', n:'換成 Eve 的角度：看字母出現的次數。藍色（明文）整排平移 k 格就變成紫色（密文），<b>形狀完全沒變</b>。最常出現的字母還是最常出現，這就是頻率分析。' });
+    F.push({ kind:'crack', tag:'brute', n:`Eve 不需要知道金鑰：只有 25 種位移，一個一個轉轉看，看哪個讀得通。所以凱撒密碼<b>不能</b>用來保護真正的資料。` });
+    return F;
+  }
+
+  function apply(i, f){
+    const enc = P.dir === 1, k = P.k;
+    const rotK = f.kind === 'intro' ? 0 : k;
+    T('inner', { r:[0, rotK * STEP, 0] });
+    outerT.forEach((t, j) => T('ot' + j, { c:COL.net, s:1 })); innerT.forEach(t => t.material.color.copy(COL.key));
+    // 高亮
+    let hiO = -1, hiI = -1;
+    if (f.kind === 'letter' && !f.space){
+      if (enc){ hiO = AZ.indexOf(f.c); hiI = (hiO + k) % 26; } else { hiI = AZ.indexOf(f.c); hiO = ((hiI - k) % 26 + 26) % 26; }
+      T('ot' + hiO, { c:COL.accent, s:1.18 });
+      innerT[hiI].material.color.copy(COL.accent);
+      const ps = (R) => [R * Math.sin(ang(hiO)), .5, -R * Math.cos(ang(hiO))];
+      T('beam', Object.assign(beamT(ps(R2 + .5), ps(R1 - .6), .16), { o:.95 }));
+    } else T('beam', { o:0 });
+    const n = chars().length, idx = f.kind === 'letter' ? f.i : (f.kind === 'intro' || f.kind === 'rot') ? -1 : n;
+    rowIn.forEach((l, j) => T('ri' + j, { o:1, p:[(j - (n - 1) / 2) * .95, j === idx ? .9 : .5, 7.4] }));
+    rowOut.forEach((l, j) => T('ro' + j, { o:j <= idx ? 1 : 0 }));
+    T('mark', idx >= 0 && idx < n ? { o:1, p:[(idx - (n - 1) / 2) * .95, 1.7, 7.4] } : { o:0 });
+    const showF = f.kind === 'freq' || f.kind === 'crack';
+    for (let j = 0; j < 26; j++){
+      T('fp' + j, { o:showF ? 1 : 0, s:[1, Math.max(.02, S.cnt.p[j] * .42), 1], p:[(j - 12.5) * .56, Math.max(.01, S.cnt.p[j] * .21), -8.0] });
+      T('fc' + j, { o:showF ? 1 : 0, s:[1, Math.max(.02, S.cnt.c[j] * .42), 1], p:[(j - 12.5) * .56, Math.max(.01, S.cnt.c[j] * .21), -9.2] });
+      T('fx' + j, { o:showF ? 1 : 0 });
+    }
+    T('fLbP', { o:showF ? 1 : 0 }); T('fLbC', { o:showF ? 1 : 0 });
+    if (f.kind === 'crack'){ trialT = 0; trialN = 1; T('trial', { o:1 }); } else T('trial', { o:0 });
+    S.cam = f.kind === 'freq' || f.kind === 'crack' ? { pos:[0, 31, 10.5], tgt:[0, 0, -.3] } : { pos:[0, 14.5, 19.5], tgt:[0, 0, 2.6] };
+  }
+
+  function tick(dt, i, f){
+    if (!f || f.kind !== 'crack') return;
+    trialT += dt;
+    if (trialT > .5 && trialN < P.k){ trialT = 0; trialN++; }
+    const tn = P.k === 0 ? 0 : trialN, cipher = enc() ? outStr : P.msg;
+    T('inner', { r:[0, tn * STEP, 0] });
+    setLabel(trial, tn === P.k ? `k=${tn}：${run(cipher, -tn)}　← 讀得通！` : `試 k=${tn}：${run(cipher, -tn)}`);
+  }
+  const enc = () => P.dir === 1;
+
+  function code(){
+    const m = P.msg.replace(/"/g, ''), cipher = result();
+    return `def caesar(text, k):                 #@def
+    out = ""                            #@def
+    for ch in text.upper():             #@def
+        if "A" <= ch <= "Z":            #@shift
+            idx = ord(ch) - ord("A")    #@shift
+            idx = (idx + k) % 26        #@shift
+            out += chr(idx + ord("A"))  #@shift
+        else:
+            out += ch                   #@space
+    return out                          #@ret
+
+${P.dir === 1 ? `secret = caesar("${m}", ${P.k})                #@ret
+print(secret)                           # → ${cipher}` : `secret = "${m}"                         # 收到的密文
+print(caesar(secret, -${P.k}))          #@ret   # → ${cipher}`}
+
+# Eve：沒有金鑰也能試完 25 種
+for k in range(1, 26):                  #@brute
+    print(k, caesar(secret, -k))        #@brute`;
+  }
+
+  return {
+    id:'caesar', fitW:9.2, zh:'凱撒轉盤', en:'Caesar cipher', cam:{ pos:[0, 14.5, 19.5], tgt:[0, 0, 2.6] },
+    idea:'凱撒密碼把每個字母往後移 k 格；兩個同心轉盤，轉一轉就是加密。它能讓你看懂「演算法＋金鑰」是什麼：轉盤是演算法，轉幾格是金鑰。',
+    memo:'<b>口訣</b>：轉盤轉幾格，金鑰就是幾。金鑰只有 25 種，試完就破。',
+    real:'沒有任何現代系統使用凱撒密碼，它只用來理解概念。現代演算法（AES）的金鑰有 2<sup>128</sup> 種以上，而且每個位元都會被打散混合，不是單純位移。',
+    legend:[['pl', '外圈（固定）'], ['key', '內圈（轉動）'], ['ct', '輸出結果'], ['ok', '目前處理的字母']],
+    quiz:{ q:'凱撒密碼一共有幾種有效的金鑰（位移量）？', opts:['25 種', '26 的階乘種', '2 的 128 次方種'], a:0, why:'位移 1 到 25（位移 0 等於沒加密）。Eve 最多試 25 次就一定找到。' },
+    ui(){ return `<div class="row">${pills('dirP', [['1', '加密'], ['-1', '解密']], String(P.dir))}<label>訊息 <input type="text" id="msg" maxlength="16" value="${esc(P.msg)}" aria-label="訊息（英文字母）"></label></div>
+      <div class="row">${slider('kS', '金鑰 k', 0, 25, P.k)}</div>`; },
+    bind(){
+      bindPills(null, 'dirP', v => { P.dir = +v; rebuild(false); });
+      $('#msg').onchange = e => { const v = e.target.value.toUpperCase().replace(/[^A-Z ]/g, '').trim(); P.msg = v || 'ATTACK AT DAWN'; e.target.value = P.msg; rebuild(false); };
+      bindSlider('kS', v => { P.k = v; rebuild(true); });
+    },
+    build, plan, apply, tick, code,
+    stats:() => [{ k:'金鑰 k', v:P.k }, { k:'可能的金鑰', v:25 }, { k:'訊息長度', v:chars().length }],
+    aux:(i, f) => f.kind === 'letter' && !f.space ? `<span class="${enc() ? 'pl' : 'ci'}">${f.c}</span>（${AZ.indexOf(f.c)}）${enc() ? '+' : '−'} ${P.k} = ${AZ.indexOf(f.o)}（mod 26）→ <span class="${enc() ? 'ci' : 'pl'}">${f.o}</span>` : '',
+    recolor(){ rebuild(true); }
+  };
+})());
+
+SCENES.push((() => {
+  const P = { ch:'h', key:171 };
+  const ROWZ = { p:-3.4, k:0, c:3.4, b:6.8 }, X = i => (i - 3.5) * 1.3;
+  const bitsOf = v => [...bits8(v)].map(Number);
+  const plain = () => P.ch.charCodeAt(0), cipher = () => plain() ^ P.key;
+  let cells = {}, gate;
+  const rowCol = r => r === 'p' ? COL.net : r === 'k' ? COL.key : r === 'c' ? COL.ct : COL.host;
+  const cellH = v => v ? 1.25 : .22;
+
+  function build(){
+    cells = {};
+    ['p', 'k', 'c', 'b'].forEach(r => {
+      for (let i = 0; i < 8; i++){
+        cells[r + i] = reg(`b${r}${i}`, box(1.05, 1, 1.05, COL.bit0), { p:[X(i), .11, ROWZ[r]], s:[1, .22, 1], o:r === 'p' || r === 'k' ? 1 : 0 });
+        reg(`t${r}${i}`, mkLabel('0', { size:60, h:.62, mono:true }), { p:[X(i), .8, ROWZ[r]], o:r === 'p' || r === 'k' ? 1 : 0 });
+      }
+    });
+    const names = { p:'明文', k:'金鑰', c:'密文', b:'還原' };
+    ['p', 'k', 'c', 'b'].forEach(r => reg('lab' + r, mkLabel(names[r], { size:48, h:.56, pill:'rgba(20,27,45,.82)' }), { p:[-8, .7, ROWZ[r]], o:r === 'p' || r === 'k' ? 1 : 0 }));
+    gate = reg('gate', box(1.35, 1, 8.6, COL.accent, { emissive:COL.accent, emissiveIntensity:.35 }), { p:[X(0), .55, 0], s:[1, .9, 1], o:0 });
+    reg('gateT', mkLabel('XOR', { size:56, h:.62, pill:'rgba(231,164,0,.95)', color:'#14192a' }), { p:[X(0), 2.4, 0], o:0 });
+  }
+
+  function plan(){
+    const F = [], p = bitsOf(plain()), k = bitsOf(P.key), c = p.map((v, i) => v ^ k[i]);
+    F.push({ kind:'intro', tag:'xor', n:`<b>${esc(P.ch)}</b> 的編號是 ${plain()}，寫成 8 個位元排成一列（藍色）；金鑰 ${P.key} 也是 8 個位元（金色）。XOR（⊕）的規則只有一條：<b>相同得 0，不同得 1</b>。` });
+    for (let i = 0; i < 8; i++) F.push({ kind:'bit', i, tag:'xor', n:`第 ${i + 1} 位：${p[i]} ⊕ ${k[i]} = <b>${c[i]}</b>（${p[i] === k[i] ? '相同 → 0' : '不同 → 1'}）。` });
+    F.push({ kind:'done', tag:'show', n:`密文 = <b>${bits8(cipher())}</b>（${cipher()}）。這一列已經看不出原來的字母了。` });
+    F.push({ kind:'back', tag:'back', n:'解密：把密文用<b>同一把金鑰</b>再 XOR 一次，每個位元被翻轉兩次就回到原樣，得到綠色這一列＝原本的明文。' });
+    F.push({ kind:'attack', tag:'attack', n:'<b>危險！</b>若 Eve 同時知道一組明文和它的密文，兩者 XOR 就直接得到金鑰（紅色這一列和金色那一列相同）。所以單純 XOR 的金鑰<b>只能用一次</b>。' });
+    return F;
+  }
+
+  function apply(i, f){
+    const p = bitsOf(plain()), k = bitsOf(P.key), c = p.map((v, j) => v ^ k[j]);
+    const upto = f.kind === 'bit' ? f.i : f.kind === 'intro' ? -1 : 7;
+    for (let j = 0; j < 8; j++){
+      const rows = { p:p[j], k:k[j], c:c[j], b:f.kind === 'attack' ? (p[j] ^ c[j]) : (c[j] ^ k[j]) };
+      for (const r of ['p', 'k', 'c', 'b']){
+        const vis = r === 'p' || r === 'k' ? 1 : r === 'c' ? (j <= upto ? 1 : 0) : (f.kind === 'back' || f.kind === 'attack' ? 1 : 0);
+        const v = rows[r], h = cellH(v);
+        const col = r === 'b' && f.kind === 'attack' ? COL.bad : (v ? rowCol(r) : COL.bit0);
+        T(`b${r}${j}`, { o:vis, s:[1, h, 1], p:[X(j), h / 2, ROWZ[r]], c:col });
+        T(`t${r}${j}`, { o:vis, p:[X(j), h + .6, ROWZ[r]] });
+        setLabel(NODES.get(`t${r}${j}`).obj, String(v));
+      }
+    }
+    ['c'].forEach(r => T('lab' + r, { o:f.kind === 'intro' ? 0 : 1 }));
+    T('labb', { o:f.kind === 'back' || f.kind === 'attack' ? 1 : 0 });
+    setLabel(NODES.get('labb').obj, f.kind === 'attack' ? '明文⊕密文' : '還原');
+    setLabel(NODES.get('labc').obj, '密文');
+    if (f.kind === 'bit'){ T('gate', { o:.3, p:[X(f.i), .55, 0] }); T('gateT', { o:1, p:[X(f.i), 2.5, 0] }); }
+    else { T('gate', { o:0 }); T('gateT', { o:0 }); }
+    S.cam = { pos:[0, 14.5, 16.5], tgt:[0, 0, 3.2] };
+  }
+
+  function code(){
+    return `plain  = ord("${P.ch}")                     # ${plain()}   #@plain
+key    = ${P.key}                            # 金鑰（0b${bits8(P.key)}）  #@key
+cipher = plain ^ key                      #@xor
+print(f"{plain:08b} ^ {key:08b} = {cipher:08b}")   #@show   # ${bits8(plain())} ^ ${bits8(P.key)} = ${bits8(cipher())}
+
+restored = cipher ^ key                   #@back
+print(chr(restored))                      #@back   # → ${P.ch}
+
+# Eve 知道一組明文與密文
+print(plain ^ cipher == key)              #@attack   # → True`;
+  }
+
+  return {
+    id:'xor', fitW:10.6, zh:'XOR 位元方塊', en:'XOR and the one-time key', cam:{ pos:[0, 14.5, 16.5], tgt:[0, 0, 3.2] },
+    idea:'電腦裡所有資料都是位元。XOR 是最基本的加密零件：明文位元和金鑰位元相同得 0、不同得 1；同一把金鑰做第二次，就把位元翻回來。',
+    memo:'<b>口訣</b>：相同得 0，不同得 1；用同一把鑰匙 XOR 兩次，等於沒動。',
+    real:'真實的演算法（AES、ChaCha20）會把 XOR 和替換、排列重複很多輪，而且金鑰流不會重複使用。只有「一次性密碼本」（金鑰和訊息一樣長且絕不重複）在理論上完美安全，但實務上很難管理金鑰。',
+    legend:[['pl', '明文位元'], ['key', '金鑰位元'], ['ct', '密文位元'], ['ok', '還原的明文'], ['eve', 'Eve 算出的金鑰']],
+    quiz:{ q:'把密文再用「同一把」金鑰 XOR 一次，會得到什麼？', opts:['看不懂的亂碼', '原本的明文', '全部都是 0'], a:1, why:'(明文 ⊕ 金鑰) ⊕ 金鑰 = 明文，因為任何位元和同一個位元 XOR 兩次都回到原值。' },
+    ui(){ return `<div class="row"><label>一個字元 <input type="text" id="ch" maxlength="1" value="${esc(P.ch)}" style="width:4em" aria-label="明文字元"></label>${slider('keyS', '金鑰（0–255）', 0, 255, P.key)}<span class="mono" id="keyB">${bits8(P.key)}</span></div>`; },
+    bind(){
+      $('#ch').onchange = e => { let c = e.target.value; if (!c || c.charCodeAt(0) > 127) c = 'h'; P.ch = c; e.target.value = c; rebuild(false); };
+      bindSlider('keyS', v => { P.key = v; $('#keyB').textContent = bits8(v); rebuild(true); });
+    },
+    build, plan, apply, code,
+    stats:() => [{ k:'明文', v:plain() }, { k:'金鑰', v:P.key }, { k:'密文', v:cipher() }],
+    aux:(i, f) => {
+      const p = bits8(plain()), k = bits8(P.key), c = bits8(cipher());
+      return `<span class="pl">明文 ${p}</span>\n<span class="ky">金鑰 ${k}</span>\n<span class="ci">密文 ${f.kind === 'intro' ? '????????' : f.kind === 'bit' ? c.slice(0, f.i + 1) + '?'.repeat(7 - f.i) : c}</span>`;
+    },
+    recolor(){ rebuild(true); }
+  };
+})());
+
+SCENES.push((() => {
+  const P = { sub:'sym' };
+  const AX = -8.2, BX = 8.2, EZ = -5.6, CH_A = [-5.6, .55, 0], CH_M = [0, .55, 0], CH_B = [5.6, .55, 0];
+  const NAMES = ['chest', 'paper', 'lock', 'keyS', 'keyB', 'keyE', 'pubB1', 'pubB2', 'pubA', 'pubE', 'seal', 'stamp', 'letter', 'noOpen', 'opened', 'verOk', 'verNo', 'qmark', 'tpl'];
+
+  function figure(c){ const g = new THREE.Group(); const b = cyl(.7, 1, 2, c); b.position.y = 1; const h = sph(.6, c); h.position.y = 2.6; g.add(b, h); return g; }
+  function padlock(c, open){ const g = new THREE.Group(); const b = box(.7, .55, .3, c); b.position.y = 0; const s = tor(.2, .055, c, Math.PI, { metalness:.5 }); s.position.set(open ? .12 : 0, .28, 0); if (open) s.rotation.z = .5; g.add(b, s); return g; }
+  function key(c){ const g = new THREE.Group(); const r = tor(.2, .055, c, Math.PI * 2, { metalness:.5 }); r.position.x = -.45; const sh = cyl(.05, .05, .9, c, { metalness:.5 }); sh.rotation.z = Math.PI / 2; const t1 = box(.08, .22, .08, c); t1.position.set(.3, -.1, 0); const t2 = box(.08, .16, .08, c); t2.position.set(.12, -.08, 0); g.add(r, sh, t1, t2); return g; }
+
+  function build(){
+    reg('figA', figure(COL.net), { p:[AX, 0, 0] }); reg('figB', figure(COL.host), { p:[BX, 0, 0] }); reg('figE', figure(COL.bad), { p:[0, 0, EZ] });
+    reg('lbA', mkLabel('Alice', { size:50, h:.55, pill:'rgba(44,84,214,.92)' }), { p:[AX, 3.6, 0] });
+    reg('lbB', mkLabel('Bob', { size:50, h:.55, pill:'rgba(31,168,91,.92)' }), { p:[BX, 3.6, 0] });
+    reg('lbE', mkLabel('Eve（竊聽者）', { size:50, h:.55, pill:'rgba(226,65,47,.92)' }), { p:[0, 3.6, EZ] });
+    const road = box(15, .12, 1.4, COL.bit0); road.position.set(0, .06, 0); group.add(road);
+    reg('chest', box(1.7, 1.1, 1.2, COL.sub), { p:CH_A });
+    reg('paper', box(.9, .08, .7, 0xffffff), { p:[CH_A[0], 1.9, 0], o:0 });
+    reg('lock', padlock(COL.key), { p:[CH_A[0], .75, .72], o:0 });
+    reg('keyS', key(COL.key), { p:[AX, 2.4, 1.2], o:0 });
+    reg('keyB', key(COL.key), { p:[BX, 2.4, 1.2], o:0 });
+    reg('keyE', key(COL.bad), { p:[0, 2.3, EZ + 1.2], o:0 });
+    reg('pubB1', padlock(COL.host, true), { p:[BX - 1.6, 1.6, 1.2], o:0 });
+    reg('pubB2', padlock(COL.host, true), { p:[BX - 1.6, 1.6, 1.2], o:0 });
+    reg('pubA', padlock(COL.host, true), { p:[AX + 1.8, 2.2, 1.2], o:0 });
+    reg('pubE', padlock(COL.host, true), { p:[0, 2.2, EZ + 1.2], o:0 });
+    reg('seal', cyl(.38, .38, .08, COL.bad), { p:[CH_A[0] + .3, .6, .1], o:0 });
+    reg('stamp', key(COL.key), { p:[AX, 2.4, 1.2], o:0 });
+    reg('letter', box(1.5, .08, 1.1, 0xffffff), { p:[-5.6, .6, 0], o:0 });
+    reg('letterT', mkLabel('', { size:48, h:.5, mono:true }), { p:[-5.6, 1.1, 0], o:0 });
+    reg('tpl', box(1.3, .7, .1, COL.host), { p:[BX, 3.9, 0], o:0 });
+    reg('noOpen', mkLabel('打不開', { size:52, h:.6, pill:'rgba(226,65,47,.95)' }), { p:[0, 2.4, EZ + 1], o:0 });
+    reg('opened', mkLabel('打開了', { size:52, h:.6, pill:'rgba(31,168,91,.95)' }), { p:[BX - 3, 2.2, 0], o:0 });
+    reg('verOk', mkLabel('章相符', { size:52, h:.6, pill:'rgba(31,168,91,.95)' }), { p:[BX - 2.2, 2.4, 0], o:0 });
+    reg('verNo', mkLabel('章不符', { size:52, h:.6, pill:'rgba(226,65,47,.95)' }), { p:[BX - 2.2, 2.4, 0], o:0 });
+    reg('qmark', mkLabel('？ 沒有鑰匙', { size:52, h:.6, pill:'rgba(231,164,0,.95)', color:'#14192a' }), { p:[BX - 2.6, 2.4, 0], o:0 });
+    reg('tplLb', mkLabel('Alice 的公開樣式', { size:40, h:.42 }), { p:[BX, 4.6, 0], o:0 });
+  }
+
+  // 每個影格只寫「這一步改變的東西」，之後累加
+  const FR = {
+    sym:[
+      { tag:'keygen', n:'Alice 想把一個秘密傳給 Bob，但中間的路是公開的，Eve 在旁邊看。', T:{ paper:{ o:1 } } },
+      { tag:'lock', n:'Alice 把訊息放進箱子。', T:{ paper:{ p:[CH_A[0], .6, 0], o:0 } } },
+      { tag:'lock', n:'用一把<b style="color:var(--cmp)">金鑰</b>把箱子鎖起來。這把鎖和鑰匙是一對一的。', T:{ lock:{ o:1 }, keyS:{ o:1 } } },
+      { tag:'travel', n:'箱子經過公開的路。Eve 看得到箱子，但沒有鑰匙，<b>打不開</b>。', T:{ chest:{ p:CH_M }, lock:{ p:[0, .75, .72] }, noOpen:{ o:1 } } },
+      { tag:'open', n:'箱子到了 Bob 手上。但要<b>同一把</b>金鑰才打得開，Bob 還沒有。', T:{ chest:{ p:CH_B }, lock:{ p:[CH_B[0], .75, .72] }, noOpen:{ o:0 }, qmark:{ o:1 } } },
+      { tag:'keygen', n:'問題來了：金鑰要怎麼交給 Bob？只要鑰匙走在公開的路上，Eve 就能偷偷<b style="color:var(--bad)">複製一把</b>。', T:{ keyS:{ p:[0, 1.6, 0] }, keyE:{ o:1 }, qmark:{ o:0 } } },
+      { tag:'open', n:'結果 Bob 和 Eve 都拿到鑰匙，兩個人都打得開。對稱式加密的難題不在加密本身，而在<b>金鑰分發</b>。', T:{ keyS:{ p:[BX - .8, 2, 1.2] }, lock:{ o:0 }, paper:{ o:1, p:[CH_B[0], 1.9, 0] }, opened:{ o:1 } } },
+    ],
+    asym:[
+      { tag:'pair', n:'Bob 一次做出兩樣東西：很多把<b style="color:var(--host)">公鎖</b>（任何人都可以拿）和一把<b style="color:var(--cmp)">私鑰</b>（只留在自己手上）。', T:{ keyB:{ o:1 }, pubB1:{ o:1 }, pubB2:{ o:1, p:[BX - 2.4, 1.6, 1.2] } } },
+      { tag:'pub', n:'公鎖複製很多份發給所有人，連 Eve 也拿得到。公鎖只能「鎖上」，<b>不能打開</b>。', T:{ pubB1:{ p:[AX + 1.8, 2.2, 1.2], o:1 }, pubB2:{ p:[0, 2.2, EZ + 1.2], o:1 } } },
+      { tag:'lock', n:'Alice 想傳訊息給 Bob，她手上有 Bob 發的公鎖。', T:{ paper:{ o:1 } } },
+      { tag:'lock', n:'Alice 把訊息放進箱子，用 Bob 的公鎖「喀」一聲扣上。扣鎖<b>不需要鑰匙</b>。', T:{ paper:{ p:[CH_A[0], .6, 0], o:0 }, pubB1:{ p:[CH_A[0], .75, .72] } } },
+      { tag:'travel', n:'箱子經過公開的路。Eve 手上有公鎖，但公鎖開不了鎖，她<b>打不開</b>。', T:{ chest:{ p:CH_M }, pubB1:{ p:[0, .75, .72] }, noOpen:{ o:1 } } },
+      { tag:'open', n:'箱子到了 Bob 手上，只有他的<b>私鑰</b>打得開。而私鑰<b>從來沒有離開過 Bob</b>。', T:{ chest:{ p:CH_B }, pubB1:{ o:0 }, noOpen:{ o:0 }, keyB:{ p:[BX - 1.2, 1.5, .9] }, paper:{ o:1, p:[CH_B[0], 1.9, 0] }, opened:{ o:1 } } },
+      { tag:'open', n:'鎖公開、鑰匙不傳，解決了金鑰分發。代價是運算比對稱式慢很多，所以實務上用它來傳「對稱金鑰」，再用對稱式加密傳大量資料（這就是 HTTPS 的做法）。', T:{} },
+    ],
+    sign:[
+      { tag:'pair', n:'簽章把用法<b>反過來</b>：<b style="color:var(--cmp)">私鑰</b>用來蓋章，只有 Alice 有；<b style="color:var(--host)">公鑰</b>是一個公開的樣式，任何人都能拿來檢查章。', T:{ stamp:{ o:1 }, tpl:{ o:1 }, tplLb:{ o:1 }, letter:{ o:1 }, letterT:{ o:1 } }, txt:'匯款 100 元' },
+      { tag:'sign', n:'Alice 用只有自己擁有的私鑰，在信上蓋章。章的樣子是由「信的內容」和私鑰一起算出來的。', T:{ stamp:{ p:[-5.4, 1.6, .2] }, seal:{ o:1, p:[-5.1, .68, .1] } } },
+      { tag:'verify', n:'信送到 Bob 手上。Bob 拿 Alice 的公開樣式（公鑰）來對章，相符：這封信確實是 Alice 蓋的，而且內容沒被改。', T:{ letter:{ p:[BX - 2.8, .6, 0] }, letterT:{ p:[BX - 2.8, 1.1, 0] }, seal:{ p:[BX - 2.5, .68, .1] }, stamp:{ o:0 }, verOk:{ o:1 } } },
+      { tag:'tamper', n:'Eve 把金額改成 900。但章是依據原本的內容算出來的，改了內容，章就<b>對不上</b>。', T:{ verOk:{ o:0 }, verNo:{ o:1 } }, txt:'匯款 900 元' },
+      { tag:'tamper', n:'簽章同時證明了<b>來源</b>（誰蓋的）和<b>完整性</b>（沒被改）。注意：簽章不會把內容藏起來，信還是看得到；要保密請用前面的公鎖。', T:{} , txt:'匯款 900 元' },
+    ]
+  };
+  let states = [];
+  function plan(){
+    const F = FR[P.sub], acc = {}; states = [];
+    return F.map(f => { Object.entries(f.T || {}).forEach(([k, v]) => acc[k] = Object.assign({}, acc[k], v)); states.push(JSON.parse(JSON.stringify(acc))); return { tag:f.tag, n:f.n, txt:f.txt }; });
+  }
+  function apply(i, f){
+    const st = states[i] || {}, home = { chest:{ p:CH_A, o:1 }, paper:{ o:0, p:[CH_A[0], 1.9, 0] }, lock:{ o:0, p:[CH_A[0], .75, .72] }, keyS:{ o:0, p:[AX, 2.4, 1.2] }, keyB:{ o:0, p:[BX, 2.4, 1.2] }, keyE:{ o:0 }, pubB1:{ o:0, p:[BX - 1.6, 1.6, 1.2] }, pubB2:{ o:0, p:[BX - 1.6, 1.6, 1.2] }, pubA:{ o:0 }, pubE:{ o:0 }, seal:{ o:0, p:[CH_A[0] + .3, .6, .1] }, stamp:{ o:0, p:[AX, 2.4, 1.2] }, letter:{ o:0, p:[-5.6, .6, 0] }, letterT:{ o:0, p:[-5.6, 1.1, 0] }, noOpen:{ o:0 }, opened:{ o:0 }, verOk:{ o:0 }, verNo:{ o:0 }, qmark:{ o:0 }, tpl:{ o:0 }, tplLb:{ o:0 } };
+    if (P.sub === 'sign'){ home.chest = { o:0 }; }
+    const subLock = P.sub === 'asym' ? 'pubB1' : 'lock';
+    NAMES.concat(['letterT', 'tplLb']).forEach(n => { if (NODES.has(n)) T(n, Object.assign({}, home[n], st[n])); });
+    if (P.sub === 'sign') T('keyS', { o:0 });
+    T('seal', { c:P.sub === 'sign' && i >= 3 ? COL.muted : COL.bad });
+    if (f.txt) setLabel(NODES.get('letterT').obj, f.txt);
+    S.cam = { pos:[0, 11, 16], tgt:[0, 1.2, -1] };
+  }
+  function code(){
+    return { sym:`from cryptography.fernet import Fernet
+
+key = Fernet.generate_key()                     #@keygen   # 同一把金鑰
+box = Fernet(key)
+token = box.encrypt("見面地點：圖書館".encode())   #@lock     # 上鎖
+print(token)                                    #@travel   # Eve 只看得到這個
+print(box.decrypt(token).decode())              #@open     # 要同一把 key 才能開`,
+      asym:`from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import rsa, padding
+
+private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)   #@pair
+public_key = private_key.public_key()           #@pub      # 可以公開
+oaep = padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None)
+ct = public_key.encrypt("見面地點：圖書館".encode(), oaep)   #@lock     # 任何人都能鎖
+print(ct.hex()[:32])                            #@travel
+print(private_key.decrypt(ct, oaep).decode())   #@open     # 只有私鑰能開`,
+      sign:`from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric import ed25519
+
+sk = ed25519.Ed25519PrivateKey.generate()       #@pair     # 私鑰：只有 Alice 有
+pk = sk.public_key()                            # 公鑰：任何人都能拿
+msg = "匯款 100 元".encode()
+sig = sk.sign(msg)                              #@sign     # 蓋章
+pk.verify(sig, msg)                             #@verify   # 通過
+try:
+    pk.verify(sig, "匯款 900 元".encode())       #@tamper   # 內容被改
+except InvalidSignature:
+    print("章不符")                              #@tamper` }[P.sub];
+  }
+  const META = { sym:['對稱式：一把鑰匙', '加密和解密用同一把金鑰。速度快，但金鑰必須先安全交給對方。', '<b>口訣</b>：同一把鑰匙鎖也開，難在鑰匙怎麼送。', '真實的對稱式加密（AES-GCM）不是用鎖，而是用數學打亂資料；金鑰通常是臨時產生，並用非對稱式或金鑰交換送出。', { q:'對稱式加密最大的難題是什麼？', opts:['加密速度太慢', '金鑰要怎麼安全地交給對方', '只能加密很短的訊息'], a:1, why:'鑰匙走在公開的路上就可能被複製。這個難題催生了非對稱式加密與金鑰交換。' }],
+    asym:['非對稱式：公鎖與私鑰', '一對金鑰：公鑰公開、私鑰自己留。用公鑰加密，只有私鑰解得開。', '<b>口訣</b>：鎖給大家，鑰匙自己留；傳秘密用「對方的公鑰」。', '真實的 RSA 公鑰加密靠大數質因數分解的難度，沒有真的鎖；而且一定要加上 OAEP 填充。因為很慢，通常只用來傳對稱金鑰。', { q:'要傳秘密給 Bob，應該用哪一把金鑰加密？', opts:['Bob 的公鑰', 'Bob 的私鑰', '我自己的私鑰'], a:0, why:'用 Bob 的公鑰加密，只有 Bob 的私鑰解得開。用私鑰「加密」其實是簽章，任何人都能解。' }],
+    sign:['數位簽章：蓋章與驗章', '私鑰簽章、公鑰驗章。證明訊息來自誰、而且沒被改。', '<b>口訣</b>：私鑰蓋章，公鑰驗章；加密用對方公鑰，簽章用自己私鑰。', '真實的簽章是先對訊息做雜湊，再對雜湊值做運算（如 Ed25519、ML-DSA）。這裡的章只是比喻。簽章後內容並未加密。', { q:'誰可以用 Alice 的「公鑰」做什麼？', opts:['替 Alice 簽章', '驗證 Alice 的簽章', '解開寄給 Alice 的秘密'], a:1, why:'公鑰是公開的，只能驗章；簽章和解密都需要私鑰。' }] };
+  return {
+    id:'keys', zh:'鎖與鑰匙', en:'Symmetric / asymmetric / signature', fitW:11.2, cam:{ pos:[0, 11, 16], tgt:[0, 1.2, -1] },
+    get idea(){ return META[P.sub][1]; }, get memo(){ return META[P.sub][2]; }, get real(){ return META[P.sub][3]; }, get quiz(){ return META[P.sub][4]; },
+    legend:[['pl', 'Alice'], ['ok', 'Bob／公鎖／公鑰'], ['key', '金鑰／私鑰'], ['eve', 'Eve 竊聽者']],
+    ui(){ return `<div class="row">${pills('subP', [['sym', '對稱式加密'], ['asym', '非對稱式加密'], ['sign', '數位簽章']], P.sub)}</div>`; },
+    bind(){ bindPills(null, 'subP', v => { P.sub = v; $('#idea').innerHTML = META[v][1]; $('#memo').innerHTML = META[v][2]; $('#real').innerHTML = '<b>和真實世界的差別：</b>' + META[v][3]; renderQuiz(); rebuild(false); }); },
+    build, plan, apply, code,
+    stats:() => [{ k:'模式', v:{ sym:'對稱', asym:'非對稱', sign:'簽章' }[P.sub] }],
+    recolor(){ rebuild(true); }
+  };
+})());
+
+SCENES.push((() => {
+  const P = { a:57, b:141 };
+  const PR = 467, G = 2, YEL = [255, 210, 31];
+  const hue = n => `hsl(${Math.round((n - 2) / 230 * 300)},88%,52%)`;
+  const rgbOf = n => { const c = new THREE.Color(hue(n)); return [c.r * 255, c.g * 255, c.b * 255]; };   // 轉成 sRGB 近似值
+  const mixc = parts => { const w = parts.reduce((s, x) => s + x[1], 0); return [0, 1, 2].map(i => parts.reduce((s, x) => s + x[0][i] * x[1], 0) / w); };
+  const hex = c => '#' + c.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
+  const A = () => modpow(G, P.a, PR), B = () => modpow(G, P.b, PR), SH = () => modpow(B(), P.a, PR);
+  const POS = { bkA:[-6.2, 0, 2.2], bkB:[6.2, 0, 2.2], canA:[-9.6, 0, 2.2], canB:[9.6, 0, 2.2] };
+
+  function bucket(){ const g = new THREE.Group(); const w = cyl(1.15, .95, 1.6, 0xb9c2d4, { transparent:true, opacity:.35, side:THREE.DoubleSide, roughness:.2 }, 40); w.position.y = .8; w.castShadow = false; w.material.userData.base = .35; g.add(w); return g; }
+  const liquid = () => cyl(1.0, .95, 1, 0xffffff, { roughness:.3 }, 40);
+  const can = () => cyl(.5, .5, .9, 0x9aa3b5);
+
+  function build(){
+    reg('figA', (() => { const g = new THREE.Group(); const b = cyl(.7, 1, 2, COL.net); b.position.y = 1; const h = sph(.6, COL.net); h.position.y = 2.6; g.add(b, h); return g; })(), { p:[-8, 0, -.6] });
+    reg('figB', (() => { const g = new THREE.Group(); const b = cyl(.7, 1, 2, COL.host); b.position.y = 1; const h = sph(.6, COL.host); h.position.y = 2.6; g.add(b, h); return g; })(), { p:[8, 0, -.6] });
+    reg('lbA', mkLabel('Alice 甲', { size:50, h:.55, pill:'rgba(44,84,214,.92)' }), { p:[-8, 3.7, -.6] });
+    reg('lbB', mkLabel('Bob 乙', { size:50, h:.55, pill:'rgba(31,168,91,.92)' }), { p:[8, 3.7, -.6] });
+    const table = box(5, .3, 2.4, COL.bit0); table.position.set(0, .15, -5.6); group.add(table);
+    reg('lbE', mkLabel('Eve 竊聽者的桌子', { size:44, h:.5, pill:'rgba(226,65,47,.92)' }), { p:[0, 2.9, -5.6] });
+    ['bkA', 'bkB'].forEach(k => { reg(k, bucket(), { p:POS[k] }); reg('lq' + k, liquid(), { p:[POS[k][0], .2, POS[k][2]], s:[1, .4, 1] }); });
+    reg('canA', can(), { p:[-9.6, .45, 2.2], o:0 }); reg('canB', can(), { p:[9.6, .45, 2.2], o:0 });
+    reg('lcA', mkLabel('甲的秘密色 a', { size:40, h:.42, pill:'rgba(20,27,45,.85)' }), { p:[-9.6, 1.6, 2.2], o:0 });
+    reg('lcB', mkLabel('乙的秘密色 b', { size:40, h:.42, pill:'rgba(20,27,45,.85)' }), { p:[9.6, 1.6, 2.2], o:0 });
+    reg('lcY', mkLabel('公開的黃色（g）', { size:40, h:.42, pill:'rgba(20,27,45,.85)' }), { p:[0, 1.9, 2.2] });
+    // Eve 的桌上：看到的兩桶混色，以及她自己混的
+    reg('eveA', bucket(), { p:[-1.6, .3, -5.6], s:.8, o:0 }); reg('lqeveA', liquid(), { p:[-1.6, .5, -5.6], s:[.8, .3, .8], o:0 });
+    reg('eveB', bucket(), { p:[1.6, .3, -5.6], s:.8, o:0 }); reg('lqeveB', liquid(), { p:[1.6, .5, -5.6], s:[.8, .3, .8], o:0 });
+    reg('eveT', bucket(), { p:[5.2, .3, -5.6], s:.8, o:0 }); reg('lqeveT', liquid(), { p:[5.2, .5, -5.6], s:[.8, .3, .8], o:0 });
+    reg('lEveT', mkLabel('Eve 自己混的', { size:36, h:.4, pill:'rgba(20,27,45,.85)' }), { p:[5.2, 1.9, -5.6], o:0 });
+    reg('cmp', mkLabel('', { size:48, h:.58, pill:'rgba(20,27,45,.9)' }), { p:[0, 3.6, 2.2], o:0 });
+  }
+
+  const colors = () => {
+    const y = YEL, sa = rgbOf(P.a), sb = rgbOf(P.b);
+    return { y, sa, sb, mA:mixc([[y, 1], [sa, 1]]), mB:mixc([[y, 1], [sb, 1]]), fin:mixc([[y, 1], [sa, 1], [sb, 1]]), eve:mixc([[y, 2], [sa, 1], [sb, 1]]) };
+  };
+
+  function plan(){
+    return [
+      { k:'pub', tag:'public', n:'<b>公開資訊</b>：大家（包括 Eve）都知道起始的顏料是<b style="color:#e6b800">黃色</b>。數學版就是公開的 g 和 p。' },
+      { k:'sec', tag:'secret', n:'甲、乙各自選一個<b>秘密顏色</b>，不告訴任何人（數學版的 a 和 b）。' },
+      { k:'mix', tag:'mixA', n:'各自把「自己的」秘密色加進黃色，得到混色。<b>混好的顏料很難再分開</b>（數學版：A = g<sup>a</sup> mod p）。' },
+      { k:'swap', tag:'mixB', n:'雙方把混好的桶子交換。路上的 Eve 看得到這兩桶混色，並且可以複製一份。' },
+      { k:'fin', tag:'finalA', n:'各自把「自己的」秘密色，再加進收到的那一桶。黃、甲色、乙色都進去了：<b>兩桶顏色一模一樣</b>，這就是共享的秘密。' },
+      { k:'eve', tag:'same', n:'Eve 有黃色、甲的混色、乙的混色，但沒有任何秘密色。把兩桶混起來，黃色多了一份，顏色<b>對不上</b>。她也無法把黃色從混色裡分出去。' },
+      { k:'math', tag:'same', n:'數學版：把「混色」換成 g<sup>a</sup> mod p。「混色倒不回去」對應「由 g<sup>a</sup> mod p 反推 a」的<b>離散對數</b>難題。量子電腦的 Shor 演算法能解它，所以未來要改用後量子的金鑰交換（ML-KEM）。' },
+    ];
+  }
+
+  function apply(i, f){
+    const c = colors(), k = f.k, idx = ['pub', 'sec', 'mix', 'swap', 'fin', 'eve', 'math'].indexOf(k);
+    const setLq = (name, color, parts, pos) => T('lq' + name, { c:hex(color), s:[1, .4 * parts, 1], p:[pos[0], .2 * parts + .02, pos[2]] });
+    // 桶子位置：第 4 步（swap）起互換
+    const swapped = idx >= 3;
+    T('bkA', { p:[swapped ? 6.2 : -6.2, 0, 2.2] }); T('bkB', { p:[swapped ? -6.2 : 6.2, 0, 2.2] });
+    const parts = idx < 2 ? 1 : idx < 4 ? 2 : 3;
+    const colA = idx < 2 ? c.y : idx < 4 ? c.mA : c.fin, colB = idx < 2 ? c.y : idx < 4 ? c.mB : c.fin;
+    setLq('bkA', colA, parts, [swapped ? 6.2 : -6.2, 0, 2.2]); setLq('bkB', colB, parts, [swapped ? -6.2 : 6.2, 0, 2.2]);
+    T('canA', { o:idx >= 1 ? 1 : 0, c:hex(c.sa) }); T('canB', { o:idx >= 1 ? 1 : 0, c:hex(c.sb) });
+    T('lcA', { o:idx >= 1 ? 1 : 0 }); T('lcB', { o:idx >= 1 ? 1 : 0 });
+    T('lcY', { o:idx === 0 ? 1 : 0 });
+    const eveShow = idx >= 3 ? 1 : 0;
+    T('eveA', { o:eveShow }); T('eveB', { o:eveShow }); T('lqeveA', { o:eveShow, c:hex(c.mA) }); T('lqeveB', { o:eveShow, c:hex(c.mB) });
+    const trying = idx >= 5 ? 1 : 0;
+    T('eveT', { o:trying }); T('lqeveT', { o:trying, c:hex(c.eve) }); T('lEveT', { o:trying });
+    if (idx === 4){ setLabel(NODES.get('cmp').obj, '兩桶顏色相同'); T('cmp', { o:1, p:[0, 3.6, 2.2] }); }
+    else if (idx === 5){ setLabel(NODES.get('cmp').obj, '共享色 ≠ Eve 混出的顏色'); T('cmp', { o:1, p:[0, 3.6, 2.2] }); }
+    else T('cmp', { o:0 });
+    // 最終兩桶與 Eve 的桶排在一起方便比較
+    S.cam = { pos:[0, 11, 16], tgt:[0, 1.2, -1.2] };
+  }
+
+  function code(){
+    return `p, g = ${PR}, ${G}                              #@public   # 公開：Eve 也知道
+a = ${P.a}                                  #@secret   # 甲的秘密（不公開）
+b = ${P.b}                                 # 乙的秘密（不公開）
+
+A = pow(g, a, p)                           #@mixA     # 甲的「混色」→ ${A()}
+B = pow(g, b, p)                           #@mixB     # 乙的「混色」→ ${B()}
+
+shared_a = pow(B, a, p)                    #@finalA   # 甲：把自己的秘密加進乙的混色
+shared_b = pow(A, b, p)                    #@finalB   # 乙：把自己的秘密加進甲的混色
+print(shared_a == shared_b, shared_a)      #@same     # → True ${SH()}`;
+  }
+
+  return {
+    id:'dh', zh:'DH 混色', en:'Diffie–Hellman key exchange', fitW:12.8, cam:{ pos:[0, 11, 16], tgt:[0, 1.2, -1.2] },
+    idea:'Diffie–Hellman 讓兩個人在「全班都聽得到」的情況下，約定出只有彼此知道的秘密。比喻成混顏料：混色容易，分色很難。',
+    memo:'<b>口訣</b>：各加各的秘密色，交換混色，再各加一次，最後顏色一樣。',
+    real:'真實的 DH 沒有顏料，而是在模數運算（或橢圓曲線）上做指數運算。這裡的 p=467 小到可以硬猜；真實系統用 2048 位元以上的數字，或橢圓曲線（X25519）。而且單純的 DH 不驗證對方是誰，要搭配簽章。',
+    legend:[['pl', '甲的秘密'], ['ok', '乙的秘密'], ['key', '公開的黃色'], ['eve', 'Eve 能看到的']],
+    quiz:{ q:'Eve 在公開頻道上能看到哪些東西？', opts:['公開的 g、p，以及雙方的混色 A、B', '包含雙方的秘密 a 和 b', '只有最後的共享秘密'], a:0, why:'秘密 a、b 從來沒離開過各自的主人；共享秘密也是各自在本地算出來的。' },
+    ui(){ return `<div class="row">${slider('aS', '甲的秘密 a', 2, 232, P.a)}${slider('bS', '乙的秘密 b', 2, 232, P.b)}</div>`; },
+    bind(){ bindSlider('aS', v => { P.a = v; rebuild(true); }); bindSlider('bS', v => { P.b = v; rebuild(true); }); },
+    build, plan, apply, code,
+    stats:(i, f) => { const idx = ['pub', 'sec', 'mix', 'swap', 'fin', 'eve', 'math'].indexOf(f.k); return [{ k:'公開 A', v:idx >= 2 ? A() : '—' }, { k:'公開 B', v:idx >= 2 ? B() : '—' }, { k:'共享秘密', v:idx >= 4 ? SH() : '?' }]; },
+    aux:(i, f) => {
+      const idx = ['pub', 'sec', 'mix', 'swap', 'fin', 'eve', 'math'].indexOf(f.k), L = [];
+      L.push(`公開：p = ${PR}，g = ${G}`);
+      if (idx >= 1) L.push(`<span class="pl">甲的秘密 a = ${P.a}</span>　<span class="gd">乙的秘密 b = ${P.b}</span>`);
+      if (idx >= 2) L.push(`甲公開 A = ${G}^${P.a} mod ${PR} = <b>${A()}</b>　乙公開 B = ${G}^${P.b} mod ${PR} = <b>${B()}</b>`);
+      if (idx >= 4) L.push(`甲算 B^a mod p = ${SH()}　乙算 A^b mod p = ${modpow(A(), P.b, PR)}　<span class="gd">相同</span>`);
+      if (idx >= 6) L.push('Eve 只知道 p、g、A、B：要算出 a 或 b，這裡可以硬猜（p 太小）；真實的 p 有 2048 位元，猜不完。');
+      return L.join('\n');
+    },
+    recolor(){ rebuild(true); }
+  };
+})());
+
+SCENES.push((() => {
+  const PR = [3, 5, 7, 11, 13, 17], R = 6.4;
+  const P = { sub:'rsa', p:7, q:11, e:17, m:45, N:77, a:2 };
+  const cg = () => ({ cache:null });
+  let ring, chords, token, kk = 0, tgt = 0, rate = 4, seq = [], cyc = 1, inst = null, colorKey = '', info = {};
+  const ang = x => x / info.N * Math.PI * 2, XZ = (x, r = R) => [r * Math.sin(ang(x)), 0, -r * Math.cos(ang(x))];
+  const coprimes = N => Array.from({ length:N - 2 }, (_, i) => i + 2).filter(a => gcd(a, N) === 1);
+
+  function compute(){
+    if (P.sub === 'rsa'){
+      let { p, q } = P; if (p === q){ q = PR.find(x => x !== p); P.q = q; }
+      const N = p * q, phi = (p - 1) * (q - 1);
+      const es = [3, 5, 7, 11, 13, 17, 19, 23, 29, 31].filter(e => e < phi && gcd(e, phi) === 1);
+      if (!es.includes(P.e)) P.e = es.includes(17) ? 17 : es[es.length - 1];
+      if (!(P.m >= 2 && P.m < N && gcd(P.m, N) === 1)) P.m = coprimes(N).find(x => x >= Math.min(45, N - 2)) || coprimes(N)[0];
+      const d = modinv(P.e, phi), c = modpow(P.m, P.e, N);
+      info = { N, phi, es, d, c, base:P.m, p, q };
+    } else {
+      const N = P.N, cps = coprimes(N); if (!cps.includes(P.a)) P.a = cps.find(a => a > 1) || cps[0];
+      info = { N, base:P.a, cps };
+    }
+    seq = [1]; let x = 1; do { x = x * info.base % info.N; seq.push(x); } while (x !== 1);
+    cyc = seq.length - 1; // r：走幾步回到 1
+    seq.pop();
+    if (P.sub === 'shor'){
+      const r = cyc; info.r = r;
+      if (r % 2 === 0){ const h = modpow(info.base, r / 2, info.N); info.h = h; if (h !== info.N - 1){ info.f1 = gcd(h - 1, info.N); info.f2 = gcd(h + 1, info.N); } }
+      info.ok = !!info.f1 && info.f1 > 1 && info.f1 < info.N;
+    } else info.edk = info.e * info.d;
+  }
+  const posAt = k => seq[((k % cyc) + cyc) % cyc];
+
+  function build(){
+    compute();
+    const N = info.N;
+    const g = new THREE.BoxGeometry(.26, .22, .26), m = new THREE.MeshStandardMaterial({ roughness:.4, metalness:.05 });
+    ring = new THREE.InstancedMesh(g, m, N); ring.castShadow = true; ring.receiveShadow = true;
+    const mt = new THREE.Matrix4();
+    for (let x = 0; x < N; x++){ const [px, , pz] = XZ(x), s = x % Math.max(1, Math.round(N / 12)) === 0 ? 1.8 : 1; mt.compose(new THREE.Vector3(px, .11 * s, pz), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -ang(x)), new THREE.Vector3(s, s, s)); ring.setMatrixAt(x, mt); ring.setColorAt(x, COL.bit0); }
+    ring.instanceColor.needsUpdate = true; ring.instanceMatrix.needsUpdate = true;
+    group.add(ring);
+    // 時鐘刻度數字
+    const ticks = N > 100 ? 8 : 4;
+    for (let t = 0; t < ticks; t++){ const x = Math.round(t * N / ticks); const [px, , pz] = XZ(x, R + 1.1); const l = mkLabel(String(x), { size:44, h:.46, mono:true }); l.position.set(px, .5, pz); group.add(l); }
+    // 弦（一圈的路徑）
+    const pts = []; for (let j = 0; j < cyc; j++){ const a = XZ(seq[j]), b = XZ(seq[(j + 1) % cyc]); pts.push(a[0], .05 + .004 * j % .1, a[2], b[0], .05 + .004 * j % .1, b[2]); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    chords = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color:COL.accent, transparent:true, opacity:.8 }));
+    chords.geometry.setDrawRange(0, 0); group.add(chords);
+    token = reg('token', sph(.42, COL.key, { emissive:COL.key, emissiveIntensity:.45 }), { p:[...XZ(1, R), ].map((v, i) => i === 1 ? .55 : v) });
+    token.material.userData.glow = .45;
+    reg('mk_m', mkLabel('m', { size:48, h:.5, pill:'rgba(44,84,214,.95)' }), { p:[0, 1.2, 0], o:0 });
+    reg('mk_c', mkLabel('c', { size:48, h:.5, pill:'rgba(139,92,246,.95)' }), { p:[0, 1.2, 0], o:0 });
+    reg('mk_1', mkLabel('起點 1', { size:44, h:.46, pill:'rgba(20,27,45,.88)' }), { p:[0, 1.2, 0], o:1 });
+    reg('center', mkLabel('', { size:60, h:.8, mono:true }), { p:[0, .9, 0] });
+    reg('center2', mkLabel('', { size:44, h:.55, pill:'rgba(20,27,45,.88)' }), { p:[0, 0.2, 1.3] });
+    reg('mkP', mkLabel('p', { size:36, h:.4 }), { o:0 });
+    kk = 0; tgt = 0; colorKey = ''; placeMarks(); paint(0, null);
+  }
+  function placeMarks(){
+    const set = (n, x, dy = 1.3) => { const [px, , pz] = XZ(x, R + .2); T(n, { p:[px, dy, pz], o:1 }); const nd = NODES.get(n); nd.obj.position.set(px, dy, pz); };
+    if (P.sub === 'rsa'){ set('mk_m', info.base); set('mk_c', info.c, 1.3); } else { T('mk_m', { o:0 }); T('mk_c', { o:0 }); }
+    const [px, , pz] = XZ(1, R + .2); const n1 = NODES.get('mk_1'); n1.obj.position.set(px, 1.3, pz); n1.p.set(px, 1.3, pz);
+  }
+  function paint(vis, mode){
+    const key = vis + '|' + mode + '|' + P.sub; if (key === colorKey) return; colorKey = key;
+    const N = info.N, c = new THREE.Color();
+    for (let x = 0; x < N; x++) ring.setColorAt(x, COL.bit0);
+    for (let j = 1; j <= vis; j++) ring.setColorAt(posAt(j), COL.accent);
+    if (mode === 'factors' && info.ok){ for (let x = 0; x < N; x++){ if (x % info.f1 === 0 && x % (N / info.f1) !== 0) ring.setColorAt(x, COL.host); else if (x % (N / info.f1) === 0 && x % info.f1 !== 0) ring.setColorAt(x, COL.sub); else if (x === 0) ring.setColorAt(x, COL.ct); } }
+    if (P.sub === 'rsa'){ ring.setColorAt(info.base, COL.net); ring.setColorAt(info.c, COL.ct); }
+    ring.setColorAt(1, COL.key);
+    ring.instanceColor.needsUpdate = true;
+  }
+
+  function plan(){
+    const N = info.N, F = [];
+    if (P.sub === 'rsa'){
+      const { p, q, phi, d, c, edk } = info, e = P.e, m = P.m, laps = Math.floor((edk - 1) / phi);
+      F.push({ kind:'ring', k:0, tag:'ring', n:`質數 p=${p}、q=${q}，所以 N = ${p}×${q} = <b>${N}</b>。時鐘有 ${N} 格。我們玩「乘法跳格」：每次把目前的數乘以 m=${m}，再除以 ${N} 取餘數，餘數就是下一個落點。` });
+      F.push({ kind:'hop', k:e, rate:3.2, tag:'walk', n:`從 1 出發，連跳 e=${e} 步。落點就是密文 <b style="color:var(--ct)">c = ${c}</b>（c = m<sup>e</sup> mod N）。` });
+      F.push({ kind:'cycle', k:cyc, rate:12, tag:'loop', n:`繼續跳，路徑會<b>繞成一圈</b>：走 r=${cyc} 步又回到 1。這個圈長 r 一定整除 φ(N)=${phi}（數學上的保證）。` });
+      F.push({ kind:'far', k:edk, rate:Math.max(60, edk / 3), tag:'back', n:`解密就是再走 d=${d} 組「e 步」，合計 e×d=${edk} 步 = ${laps} 個 φ(N) 加 1 步。繞整圈等於沒走，只剩那<b>多出來的 1 步</b>，落點剛好回到 m=<b style="color:var(--net)">${m}</b>。` });
+      F.push({ kind:'big', k:edk, tag:'big', n:`真實的 N 有 2048 位元，這個時鐘有 2<sup>2048</sup> 格，沒有人走得完。要算 d 就必須知道 φ(N)，也就是必須先把 N 分解成 p×q。<b>分解大數很難，所以 RSA 安全</b>（直到量子電腦出現）。` });
+    } else {
+      const { r, base, f1, h } = info;
+      F.push({ kind:'ring', k:0, tag:'ring', n:`目標：分解 N=<b>${N}</b>。挑一個與 N 互質的數 a=${base}，玩同一個「乘法跳格」遊戲：每次乘 a 再取餘數。` });
+      F.push({ kind:'cycle', k:r, rate:3.2, tag:'loop', n:`從 1 出發連乘 a，繞了一圈回到 1，共走 <b>r = ${r}</b> 步，這個 r 叫「週期」。傳統電腦只能一步一步試出週期，N 大時根本走不完。` });
+      F.push({ kind:'qft', k:r, tag:'loop', n:`<b>量子電腦的強項</b>：用量子傅立葉轉換，一次就能「看出」這種重複的週期，不必一步一步走。這是 Shor 演算法的核心。` });
+      if (info.ok) F.push({ kind:'factors', k:r, tag:'factor', n:`r=${r} 是偶數，算 a<sup>r/2</sup> mod N = ${h}，再算 gcd(${h}−1, N) 與 gcd(${h}+1, N)，得到 <b>${f1}</b> 和 <b>${N / f1}</b>：N = ${f1} × ${N / f1}。時鐘上，它們的倍數就是兩組等距刻度。` });
+      else F.push({ kind:'factors', k:r, tag:'factor', n:r % 2 ? `r=${r} 是奇數，這個 a 不能用，換一個 a 再試。（Shor 演算法本來就會隨機挑 a，多試幾次。）` : `r 是偶數，但 a<sup>r/2</sup> ≡ −1 (mod N)，這個 a 不能用，換一個再試。` });
+    }
+    return F;
+  }
+
+  function apply(i, f){
+    tgt = f.k; rate = f.rate || 6;
+    if (f.kind === 'ring'){ kk = 0; }
+    S.curKind = f.kind;
+    const bigMode = f.kind === 'big';
+    T('center2', { o:bigMode ? 0 : 1 });
+    S.cam = { pos:[0, 15.5, 12.5], tgt:[0, 0, 0] };
+    colorKey = ''; // 強迫重畫
+  }
+
+  function tick(dt, i, f){
+    if (!f) return;
+    const dir = Math.sign(tgt - kk);
+    if (dir !== 0){ kk += dir * Math.min(Math.abs(tgt - kk), rate * dt); }
+    const k = Math.floor(kk + 1e-6);
+    const vis = Math.min(k, cyc);
+    paint(vis, f.kind);
+    chords.geometry.setDrawRange(0, Math.min(cyc, Math.max(0, vis)) * 2);
+    const pos = posAt(k), [px, , pz] = XZ(pos);
+    const tk = NODES.get('token'); tk.p.set(px, .6, pz);
+    setLabel(NODES.get('center').obj, `k = ${k}`);
+    setLabel(NODES.get('center2').obj, `落點 ${pos}`);
+    if (f.kind === 'qft'){ const pulse = .5 + .5 * Math.sin(performance.now() / 160); chords.material.opacity = .45 + .5 * pulse; } else chords.material.opacity = .85;
+    S.k = k; S.pos = pos;
+  }
+
+  function code(){
+    if (P.sub === 'rsa') return `p, q, e, m = ${info.p}, ${info.q}, ${P.e}, ${P.m}
+N = p * q; phi = (p - 1) * (q - 1)         #@ring    # 時鐘有 N 格
+d = pow(e, -1, phi)                        #@ring    # 私鑰 d = ${info.d}
+
+x = 1                                      #@walk
+for step in range(e):                      #@walk    # 連跳 e 步
+    x = x * m % N                          #@walk
+c = x                                      #@walk    # 落點就是密文 ${info.c}
+print(c == pow(m, e, N))                   #@walk
+
+r = 1; y = m % N                           #@loop    # 數一數幾步會回到 1
+while y != 1:                              #@loop
+    y = y * m % N; r += 1                  #@loop
+print("週期 r =", r, "整除", phi, ":", phi % r == 0)   #@loop
+
+print(pow(c, d, N))                        #@back    # 再走 d 組 e 步 → ${P.m}
+print(e * d % phi)                         #@back    # → 1（多繞整圈等於沒走）`;
+    return `from math import gcd
+N, a = ${info.N}, ${info.base}
+r = 1; x = a % N                           #@ring
+while x != 1:                              #@loop    # 乘到回到 1 為止
+    x = x * a % N; r += 1                  #@loop
+print("週期 r =", r)                       #@loop    # → ${info.r}
+if r % 2 == 0:                             #@factor
+    h = pow(a, r // 2, N)                  #@factor
+    print(gcd(h - 1, N), gcd(h + 1, N))    #@factor  # ${info.ok ? info.f1 + ' ' + info.N / info.f1 : '這個 a 不能用'}`;
+  }
+
+  const MET = { rsa:['RSA 的「時鐘」直覺', 'RSA 看起來是一堆次方運算，其實是在一個 N 格的時鐘上跳格。加密走 e 步，解密再走 d 組 e 步，繞整圈後只剩 1 步，剛好回到原點。', 'RSA 看起來是一堆次方運算，其實是在一個 N 格的時鐘上跳格。', '真實的 RSA 一定要加上 OAEP 或 PSS 填充，N 至少 2048 位元；教科書版本（沒有填充）可以被各種攻擊破解。這裡的 N 只有幾十到兩百多，只能用來看清楚結構。'],
+    shor:['量子威脅：找週期', '分解 N 等價於找出 a<sup>x</sup> mod N 的週期。傳統電腦要一步一步試；量子電腦能直接「看出」週期，所以 RSA、Diffie–Hellman 都會被打破。', '分解 N 等價於找出週期。', '這裡只用一般電腦示範「週期 → 因數」這一半；Shor 演算法的量子部分（量子傅立葉轉換找週期）沒有被模擬。目前也還沒有能分解 2048 位元 RSA 的量子電腦。'] };
+
+  return {
+    id:'clock', zh:'模數時鐘', en:'Modular clock: RSA and Shor', fitW:9.2, cam:{ pos:[0, 15.5, 12.5], tgt:[0, 0, 0] },
+    idea:'「取餘數」就是在時鐘上轉圈。RSA 的加解密是在時鐘上跳格；量子電腦擅長的，就是看出這種跳格路徑的週期。',
+    memo:'<b>口訣</b>：走 e 步是加密，再走到 e×d 步回到原點是解密；繞整圈不算數。',
+    get real(){ return MET[P.sub][3]; },
+    quiz:{ q:'為什麼走了 e×d 步，會剛好回到 m？', opts:['因為 e×d = φ(N)×整數 + 1，繞整圈等於沒走，只剩 1 步', '因為 d 就是 e 的倒數（小數）', '因為每一步都會抵消'], a:0, why:'d 是依照 e×d ≡ 1 (mod φ(N)) 選的。而 m 的路徑圈長整除 φ(N)，所以繞 φ(N) 步一定回到原點。' },
+    legend:[['pl', '明文 m'], ['ct', '密文 c'], ['key', '起點 1 與目前落點'], ['ok', '因數 p 的倍數'], ['eve', '因數 q 的倍數（橘）']],
+    ui(){
+      compute();
+      const sel = (id, arr, cur, label) => `<label>${label} <select id="${id}">${arr.map(v => `<option ${v === cur ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`;
+      return `<div class="row">${pills('subP', [['rsa', 'RSA 加解密'], ['shor', '量子：找週期']], P.sub)}</div>` + (P.sub === 'rsa'
+        ? `<div class="row">${sel('pS', PR, P.p, 'p')}${sel('qS', PR, P.q, 'q')}${sel('eS', info.es, P.e, 'e')}<label>明文 m <input type="number" id="mS" min="2" max="${info.N - 1}" value="${P.m}" style="width:6em"></label></div>`
+        : `<div class="row">${sel('nS', [15, 21, 35, 77, 143, 221], P.N, 'N')}${sel('aS', info.cps.slice(0, 80), P.a, 'a')}</div>`);
+    },
+    bind(){
+      bindPills(null, 'subP', v => { P.sub = v; $('#ctrl').innerHTML = S.ui(); S.bind(); $('#idea').innerHTML = MET[v][1]; $('#real').innerHTML = '<b>和真實世界的差別：</b>' + MET[v][3]; rebuild(false); });
+      const upd = () => { $('#ctrl').innerHTML = S.ui(); S.bind(); rebuild(false); };
+      if (P.sub === 'rsa'){
+        $('#pS').onchange = e => { P.p = +e.target.value; upd(); }; $('#qS').onchange = e => { P.q = +e.target.value; upd(); };
+        $('#eS').onchange = e => { P.e = +e.target.value; rebuild(false); }; $('#mS').onchange = e => { P.m = +e.target.value; upd(); };
+      } else { $('#nS').onchange = e => { P.N = +e.target.value; upd(); }; $('#aS').onchange = e => { P.a = +e.target.value; rebuild(false); }; }
+    },
+    build, plan, apply, tick, code,
+    stats:() => P.sub === 'rsa' ? [{ k:'N 格', v:info.N }, { k:'密文 c', v:info.c }, { k:'私鑰 d', v:info.d }] : [{ k:'N', v:info.N }, { k:'週期 r', v:cyc }, { k:'因數', v:info.ok ? `${info.f1}×${info.N / info.f1}` : '—' }],
+    aux:(i, f) => P.sub === 'rsa'
+      ? `c = ${P.m}^${P.e} mod ${info.N} = <span class="ci">${info.c}</span>　d = ${info.d}（${P.e}×${info.d} mod ${info.phi} = ${P.e * info.d % info.phi}）\n${f.kind === 'far' || f.kind === 'big' ? `c^d mod N = ${modpow(info.c, info.d, info.N)} = <span class="pl">m</span>` : ''}`
+      : `${info.base}^x mod ${info.N}：${seq.slice(0, 14).join(', ')}${seq.length > 14 ? ' …' : ''}（週期 ${cyc}）`,
+    recolor(){ rebuild(true); }
+  };
+})());
+
+SCENES.push((() => {
+  const P = { s:1.3, ang:135 };
+  const G1 = [3, 1], G2 = [-1, 3], B1 = [13, 11], B2 = [5, 5];     // 好基底、壞基底（同一個格子）
+  const SEC = [1, 1];                                              // 秘密：格點座標 (1,1) → P = g1 + g2
+  const W = (v, y = .2) => [v[0], y, -v[1]];                        // 格子座標 → 世界座標
+  const solve = (b1, b2, t) => { const det = b1[0] * b2[1] - b2[0] * b1[1]; return [(t[0] * b2[1] - b2[0] * t[1]) / det, (b1[0] * t[1] - t[0] * b1[1]) / det]; };
+  const comb = (b1, b2, z) => [b1[0] * z[0] + b2[0] * z[1], b1[1] * z[0] + b2[1] * z[1]];
+  let res = {};
+  function compute(){
+    const Pt = comb(G1, G2, SEC), n = [P.s * Math.cos(P.ang * Math.PI / 180), P.s * Math.sin(P.ang * Math.PI / 180)], Tt = [Pt[0] + n[0], Pt[1] + n[1]];
+    const babai = (b1, b2) => { const x = solve(b1, b2, Tt).map(Math.round); return comb(b1, b2, x); };
+    const fg = babai(G1, G2), fb = babai(B1, B2), eq = (a, b) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9;
+    res = { Pt, n, Tt, fg, fb, okG:eq(fg, Pt), okB:eq(fb, Pt) };
+  }
+  function arrow(a, b, c, name){
+    const g = new THREE.Group(), A = new THREE.Vector3(...a), Bv = new THREE.Vector3(...b), d = Bv.clone().sub(A), len = d.length();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+    const sh = cyl(.09, .09, len - .5, c, { emissive:c, emissiveIntensity:.35 }, 12); sh.position.y = (len - .5) / 2;
+    const hd = shade(new THREE.Mesh(new THREE.ConeGeometry(.28, .6, 16), mat(c, { emissive:c, emissiveIntensity:.35 }))); hd.position.y = len - .25;
+    g.add(sh, hd); g.position.copy(A); g.quaternion.copy(q);
+    return g;
+  }
+  function build(){
+    compute();
+    const R = new THREE.SphereGeometry(.26, 16, 12), m = mat(COL.muted);
+    const im = new THREE.InstancedMesh(R, m, 400); let n = 0; const mt = new THREE.Matrix4();
+    for (let i = -14; i <= 14; i++) for (let j = -14; j <= 14; j++){
+      const p = comb(G1, G2, [i, j]); if (Math.abs(p[0]) > 16 || Math.abs(p[1]) > 11.5) continue;
+      mt.makeTranslation(...W(p)); im.setMatrixAt(n++, mt);
+    }
+    im.count = n; im.instanceMatrix.needsUpdate = true; im.castShadow = true; group.add(im);
+    reg('arrG', (() => { const g = new THREE.Group(); g.add(arrow(W([0, 0], .35), W(G1, .35), COL.host), arrow(W([0, 0], .35), W(G2, .35), COL.host)); return g; })(), { o:1 });
+    reg('arrB', (() => { const g = new THREE.Group(); g.add(arrow(W([0, 0], .5), W(B1, .5), COL.bad), arrow(W([0, 0], .5), W(B2, .5), COL.bad)); return g; })(), { o:0 });
+    reg('lbG', mkLabel('好基底（短、接近垂直）', { size:44, h:.66, pill:'rgba(31,168,91,.92)' }), { p:[-2.2, 1.7, 2.4] });
+    reg('lbB', mkLabel('壞基底（又長又歪）', { size:44, h:.66, pill:'rgba(226,65,47,.92)' }), { p:[9.5, 1.7, -9.6], o:0 });
+    reg('org', sph(.32, COL.ink), { p:[0, .3, 0] });
+    reg('mkP', sph(.42, COL.key, { emissive:COL.key, emissiveIntensity:.5 }), { p:W(res.Pt, .45), o:0 });
+    reg('lbP', mkLabel('P 秘密格點', { size:44, h:.66, pill:'rgba(120,90,0,.95)' }), { p:[res.Pt[0] - 3.6, 1.6, -res.Pt[1] - 1.4], o:0 });
+    reg('mkT', sph(.34, COL.bad, { emissive:COL.bad, emissiveIntensity:.5 }), { p:W(res.Tt, .4), o:0 });
+    reg('lbT', mkLabel('T = P + 雜訊（公開）', { size:44, h:.66, pill:'rgba(226,65,47,.95)' }), { p:[res.Tt[0] + 3.6, 1.6, -res.Tt[1] - .9], o:0 });
+    reg('noise', beamMesh(COL.bad, { emissive:COL.bad, emissiveIntensity:.3 }), Object.assign(beamT(W(res.Pt, .4), W(res.Tt, .4), .09), { o:0 }));
+    reg('rB', tor(.62, .1, COL.ct, Math.PI * 2, { emissive:COL.ct, emissiveIntensity:.5 }), { p:W(res.fb, .3), r:[Math.PI / 2, 0, 0], o:0 });
+    reg('rG', tor(.62, .1, COL.host, Math.PI * 2, { emissive:COL.host, emissiveIntensity:.5 }), { p:W(res.fg, .3), r:[Math.PI / 2, 0, 0], o:0 });
+    reg('lbRB', mkLabel('', { size:44, h:.66, pill:'rgba(139,92,246,.95)' }), { p:[res.fb[0] - .6, 1.6, -res.fb[1] + 1.9], o:0 });
+    reg('lbRG', mkLabel('', { size:44, h:.66, pill:'rgba(31,168,91,.95)' }), { p:[res.fg[0] + .8, 1.6, -res.fg[1] + 2.1], o:0 });
+    reg('lnB', beamMesh(COL.ct), Object.assign(beamT(W(res.Tt, .3), W(res.fb, .3), .06), { o:0 }));
+    reg('lnG', beamMesh(COL.host), Object.assign(beamT(W(res.Tt, .3), W(res.fg, .3), .06), { o:0 }));
+  }
+  const ID = ['grid', 'bad', 'secret', 'noise', 'tryBad', 'tryGood', 'tune'];
+  function plan(){
+    const s = P.s.toFixed(1);
+    return [
+      { k:'grid', tag:'good', n:'<b>格子</b>：整整齊齊排列的點。用兩支短短的向量（綠色，<b>好基底</b>）走整數步就能到達每一個格點。' },
+      { k:'bad', tag:'bad', n:'同一個格子，也可以用另外兩支又長又歪的向量（紅色，<b>壞基底</b>）描述，走整數步一樣到得了所有格點。兩種基底描述的是<b>同一個格子</b>。' },
+      { k:'secret', tag:'secret', n:'秘密 <b style="color:#b07800">P</b> 是其中一個格點。好基底是私鑰（只有擁有者知道），壞基底是公鑰（公開）。' },
+      { k:'noise', tag:'noise', n:`加上一點<b>雜訊</b>（大小 ${s}），得到公開的點 <b style="color:var(--bad)">T</b>，它不在任何格點上。任務：從 T 找回最近的格點 P。` },
+      { k:'tryBad', tag:'round', n:res.okB ? '攻擊者只有壞基底：把 T 換算成壞基底的座標、四捨五入。這次剛好也找對了（雜訊太小時攻擊者也能破）。' : '攻擊者只有壞基底：換算成壞基底座標再四捨五入，<b>誤差被壞基底放大</b>，落到紫色那個<b>錯誤的格點</b>。' },
+      { k:'tryGood', tag:'round', n:res.okG ? '擁有者有好基底：同樣的四捨五入，雜訊沒有被放大，綠色圈<b>正好找回 P</b>。這就是「有私鑰才能去掉雜訊」。' : '雜訊太大，連好基底也找錯了：合法的收件人也解不出來。雜訊必須小到好基底能修正。' },
+      { k:'tune', tag:'compare', n:'雜訊要「剛剛好」：太小，攻擊者也能還原；太大，合法收件人也會解錯。拉動下方的雜訊大小，找出兩邊都成立或都失敗的範圍。真實的 ML-KEM 參數把收件人解錯的機率壓到極低。' },
+    ];
+  }
+  function apply(i, f){
+    const idx = ID.indexOf(f.k);
+    T('arrG', { o:idx <= 2 ? 1 : idx === 5 ? 1 : .0 }); T('lbG', { o:idx <= 2 || idx === 5 ? 1 : 0 });
+    T('arrB', { o:idx >= 1 && idx <= 4 ? 1 : 0 }); T('lbB', { o:idx >= 1 && idx <= 4 ? 1 : 0 });
+    T('mkP', { o:idx >= 2 ? 1 : 0 }); T('lbP', { o:idx >= 2 ? 1 : 0 });
+    T('mkT', { o:idx >= 3 ? 1 : 0 }); T('lbT', { o:idx >= 3 ? 1 : 0 }); T('noise', { o:idx >= 3 ? .95 : 0 });
+    T('rB', { o:idx === 4 ? 1 : 0 }); T('lnB', { o:idx === 4 ? .9 : 0 }); T('lbRB', { o:idx === 4 ? 1 : 0 });
+    T('rG', { o:idx >= 5 ? 1 : 0 }); T('lnG', { o:idx >= 5 ? .9 : 0 }); T('lbRG', { o:idx >= 5 ? 1 : 0 });
+    setLabel(NODES.get('lbRB').obj, res.okB ? '壞基底找到 P' : '壞基底：找錯了');
+    setLabel(NODES.get('lbRG').obj, res.okG ? '好基底：找回 P' : '好基底：也找錯');
+    S.cam = { pos:[3.5, 21, 9.5], tgt:[3.5, 0, -3.2] };
+  }
+  function code(){
+    const f = v => v.map(x => +x.toFixed(2));
+    return `import numpy as np
+
+good = np.array([[3, -1], [1, 3]])         #@good    # 兩個短向量（欄）：(3,1) 與 (-1,3)
+bad  = np.array([[13, 5], [11, 5]])        #@bad     # 同一個格子的壞基底：(13,11) 與 (5,5)
+
+P = good @ [1, 1]                          #@secret  # 秘密格點 → ${f(res.Pt)}
+noise = np.array(${JSON.stringify(f(res.n))})            #@noise   # 一點點雜訊
+T = P + noise                              #@noise   # 公開的點 → ${f(res.Tt)}
+
+def babai(B, t):                           #@round
+    return B @ np.round(np.linalg.solve(B, t))   #@round   # 換算座標、四捨五入、換回來
+
+print(babai(bad, T))                       #@compare # 壞基底 → ${f(res.fb)}
+print(babai(good, T))                      #@compare # 好基底 → ${f(res.fg)}   P = ${f(res.Pt)}`;
+  }
+  return {
+    id:'lattice', zh:'格點與雜訊', en:'Lattice and noise (post-quantum)', fitW:10.5, cam:{ pos:[3.5, 21, 9.5], tgt:[3.5, 0, -3.2] },
+    idea:'後量子密碼 ML-KEM 的核心是格（lattice）：把秘密藏在「格點加一點雜訊」裡。擁有好基底（私鑰）的人能把雜訊去掉；只有壞基底（公鑰）的人，做一樣的事會被誤差放大而找錯。',
+    memo:'<b>口訣</b>：好基底＝私鑰，壞基底＝公鑰；雜訊不能太大也不能太小。',
+    real:'真實的 ML-KEM 建立在 256 維多項式、模 3329 的「模塊格」問題（Module-LWE）上，而不是這裡的二維格；公鑰也不是「壞基底」而是帶雜訊的矩陣乘法結果。這裡只借「近似最近點」的直覺，不能當成安全性證明。',
+    legend:[['ok', '好基底（私鑰）'], ['eve', '壞基底（公鑰）'], ['key', '秘密格點 P'], ['ct', '攻擊者找到的點']],
+    quiz:{ q:'為什麼格密碼要故意加入「雜訊」？', opts:['讓攻擊者無法用解線性方程式直接算出秘密', '讓加密速度更快', '讓密文變短'], a:0, why:'沒有雜訊時，用解方程式（高斯消去法）就能直接還原秘密；加了雜訊，問題變成「近似最近點」，很難解。' },
+    ui(){ return `<div class="row">${slider('sS', '雜訊大小', 0.2, 3, P.s, 'step="0.1"')}<button class="btn" type="button" id="reN">重新抽雜訊方向</button></div>`; },
+    bind(){
+      bindSlider('sS', v => { P.s = v; rebuild(true); });
+      $('#reN').onclick = () => { for (let t = 0; t < 300; t++){ const a = Math.random() * 360; P.ang = a; compute(); if (!res.okB && res.okG) break; } rebuild(true); };
+    },
+    build, plan, apply, code,
+    stats:() => [{ k:'雜訊', v:P.s.toFixed(1) }, { k:'壞基底找對', v:res.okB ? '是' : '否' }, { k:'好基底找對', v:res.okG ? '是' : '否' }],
+    aux:(i, f) => ID.indexOf(f.k) >= 3 ? `P = (${res.Pt.map(v => v.toFixed(1))})　T = (${res.Tt.map(v => v.toFixed(2))})　雜訊 = (${res.n.map(v => v.toFixed(2))})` : '',
+    recolor(){ rebuild(true); }
+  };
+})());
+
+SCENES.push((() => {
+  const P = { a:'轉帳 100 元給小明', b:'轉帳 900 元給小明' };
+  /* 純 JS 的 SHA-256（不依賴 crypto.subtle，離線或非安全環境也能算） */
+  const K = [], H0 = [];
+  (() => { let n = 2, c = 0; while (c < 64){ let p = true; for (let i = 2; i * i <= n; i++) if (n % i === 0){ p = false; break; } if (p){ if (c < 8) H0.push(Math.floor((Math.pow(n, .5) % 1) * 2 ** 32)); K.push(Math.floor((Math.pow(n, 1 / 3) % 1) * 2 ** 32)); c++; } n++; } })();
+  function sha256(str){
+    const bytes = [...new TextEncoder().encode(str)], l = bytes.length * 8;
+    bytes.push(0x80); while (bytes.length % 64 !== 56) bytes.push(0);
+    for (let i = 7; i >= 0; i--) bytes.push(i >= 4 ? 0 : (l >>> (i * 8)) & 255);
+    const h = H0.slice(), w = new Array(64), rot = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let o = 0; o < bytes.length; o += 64){
+      for (let i = 0; i < 16; i++) w[i] = (bytes[o + 4 * i] << 24 | bytes[o + 4 * i + 1] << 16 | bytes[o + 4 * i + 2] << 8 | bytes[o + 4 * i + 3]) >>> 0;
+      for (let i = 16; i < 64; i++){ const s0 = rot(w[i - 15], 7) ^ rot(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = rot(w[i - 2], 17) ^ rot(w[i - 2], 19) ^ (w[i - 2] >>> 10); w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0; }
+      let [a, b, c, d, e, f, g, hh] = h;
+      for (let i = 0; i < 64; i++){
+        const S1 = rot(e, 6) ^ rot(e, 11) ^ rot(e, 25), ch = (e & f) ^ (~e & g), t1 = (hh + S1 + ch + K[i] + w[i]) >>> 0, S0 = rot(a, 2) ^ rot(a, 13) ^ rot(a, 22), mj = (a & b) ^ (a & c) ^ (b & c), t2 = (S0 + mj) >>> 0;
+        hh = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      [a, b, c, d, e, f, g, hh].forEach((v, i) => h[i] = (h[i] + v) >>> 0);
+    }
+    return h.map(v => v.toString(16).padStart(8, '0')).join('');
+  }
+  const bitsOfHex = hx => [...hx].flatMap(ch => [...parseInt(ch, 16).toString(2).padStart(4, '0')].map(Number));
+  let hexA, hexB, bA, bB, diff, cellsA, cellsB, hA, hB, tA, tB, dirty = true;
+  const CELL = .5, GX = 6.4, NB = 256;
+
+  function build(){
+    hexA = sha256(P.a); hexB = sha256(P.b); bA = bitsOfHex(hexA); bB = bitsOfHex(hexB); diff = bA.reduce((n, v, i) => n + (v !== bB[i] ? 1 : 0), 0);
+    const geo = new THREE.BoxGeometry(CELL * .82, 1, CELL * .82), mk = () => { const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness:.4, metalness:.05 }), NB); m.castShadow = true; m.receiveShadow = true; return m; };
+    cellsA = mk(); cellsB = mk(); group.add(cellsA, cellsB);
+    hA = new Float32Array(NB).fill(.05); hB = new Float32Array(NB).fill(.05); tA = new Float32Array(NB).fill(.05); tB = new Float32Array(NB).fill(.05);
+    const grid = (x0) => { const g = new THREE.Mesh(new THREE.BoxGeometry(16 * CELL + .4, .1, 16 * CELL + .4), mat(COL.cap)); g.position.set(x0, -.03, 0); group.add(g); };
+    grid(-GX); grid(GX);
+    const funnel = (x, c) => { const f = shade(new THREE.Mesh(new THREE.CylinderGeometry(2.4, .7, 2.2, 36, 1, true), mat(c, { side:THREE.DoubleSide, transparent:true, opacity:.55 }))); f.position.set(x, 5.4, 0); f.material.userData.base = .55; return f; };
+    reg('fnA', funnel(-GX, COL.net), { o:1 }); reg('fnB', funnel(GX, COL.ct), { o:0 });
+    reg('txtA', mkLabel('', { size:46, h:.62, pill:'rgba(44,84,214,.95)' }), { p:[-GX, 7.4, 0] });
+    reg('txtB', mkLabel('', { size:46, h:.62, pill:'rgba(139,92,246,.95)' }), { p:[GX, 7.4, 0], o:0 });
+    reg('lbOutA', mkLabel('256 位元輸出', { size:40, h:.46, pill:'rgba(20,27,45,.85)' }), { p:[-GX, .8, 4.6], o:0 });
+    reg('lbOutB', mkLabel('256 位元輸出', { size:40, h:.46, pill:'rgba(20,27,45,.85)' }), { p:[GX, .8, 4.6], o:0 });
+    reg('cnt', mkLabel('', { size:56, h:.7, pill:'rgba(231,164,0,.97)', color:'#14192a' }), { p:[0, 3.2, 0], o:0 });
+    setLabel(NODES.get('txtA').obj, P.a); setLabel(NODES.get('txtB').obj, P.b);
+    dirty = true; paintBits(0, 0, false);
+  }
+  const mt = new THREE.Matrix4(), c0 = new THREE.Color();
+  function layout(){
+    for (let i = 0; i < NB; i++){
+      const r = Math.floor(i / 16), cc = i % 16, z = (r - 7.5) * CELL, x = (cc - 7.5) * CELL;
+      mt.compose(new THREE.Vector3(-GX + x, hA[i] / 2, z), new THREE.Quaternion(), new THREE.Vector3(1, hA[i], 1)); cellsA.setMatrixAt(i, mt);
+      mt.compose(new THREE.Vector3(GX + x, hB[i] / 2, z), new THREE.Quaternion(), new THREE.Vector3(1, hB[i], 1)); cellsB.setMatrixAt(i, mt);
+    }
+    cellsA.instanceMatrix.needsUpdate = true; cellsB.instanceMatrix.needsUpdate = true;
+  }
+  function paintBits(showA, showB, showDiff){
+    for (let i = 0; i < NB; i++){
+      tA[i] = showA ? (bA[i] ? 1.5 : .12) : .05; tB[i] = showB ? (bB[i] ? 1.5 : .12) : .05;
+      cellsA.setColorAt(i, showA ? (bA[i] ? COL.net : COL.bit0) : COL.bit0);
+      cellsB.setColorAt(i, showB ? (showDiff && bA[i] !== bB[i] ? COL.accent : bB[i] ? COL.ct : COL.bit0) : COL.bit0);
+      if (showDiff && showB && bA[i] !== bB[i]) cellsA.setColorAt(i, COL.accent);
+    }
+    cellsA.instanceColor.needsUpdate = true; cellsB.instanceColor.needsUpdate = true; dirty = true;
+  }
+  const firstDiff = () => { const a = [...P.a], b = [...P.b]; for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i] !== b[i]) return i; return -1; };
+  function plan(){
+    const fd = firstDiff(), same = P.a === P.b, pct = (diff / 2.56).toFixed(0);
+    return [
+      { k:0, tag:'bits', n:`<b>雜湊函數</b>像一台絞肉機：丟進任意長度的訊息，吐出固定長度的「指紋」。先看訊息 A：「${esc(P.a)}」。` },
+      { k:1, tag:'hash', n:`SHA-256 算出 256 個位元，排成 16×16。高的方塊是 1，矮的是 0。不論輸入多長（一個字或整本書），輸出<b>永遠是 256 位元</b>。` },
+      { k:2, tag:'B', n: same ? '訊息 B 和 A 完全相同。' : `訊息 B 只改了一小處${fd >= 0 ? `（第 ${fd + 1} 個字不同）` : ''}：「${esc(P.b)}」。` },
+      { k:3, tag:'hash', n: same ? '同樣的輸入，永遠得到同樣的輸出（雜湊是<b>決定性</b>的）。' : '用同一個函數算出 B 的指紋。乍看和 A 沒有任何相似之處。' },
+      { k:4, tag:'diff', n: same ? '兩個指紋完全相同，沒有不同的位元。' : `把兩個指紋疊起來比對：橘色方塊是不同的位元，共 <b>${diff}</b> 個（約 ${pct}%）。只改一個字，大約一半的位元都變了，這叫<b>雪崩效應</b>。` },
+      { k:5, tag:'diff', n:'<b>單向</b>：從指紋倒推原文做不到，因為資訊在絞碎時已經丟掉了，只能一個一個猜。<b>抗碰撞</b>：要找到兩份不同的訊息得到同一個指紋，在 SHA-256 上目前做不到。這就是用雜湊檢查「檔案有沒有被改過」的原理。' },
+    ];
+  }
+  function apply(i, f){
+    const k = f.k;
+    paintBits(k >= 1 ? 1 : 0, k >= 3 ? 1 : 0, k >= 4);
+    T('txtB', { o:k >= 2 ? 1 : 0 }); T('fnB', { o:k >= 2 ? 1 : 0 }); T('lbOutA', { o:k >= 1 ? 1 : 0 }); T('lbOutB', { o:k >= 3 ? 1 : 0 });
+    T('cnt', { o:k >= 4 && P.a !== P.b ? 1 : 0 }); setLabel(NODES.get('cnt').obj, `不同的位元：${diff} / 256`);
+    S.cam = { pos:[0, 13.5, 16], tgt:[0, 2.9, 0] };
+  }
+  function tick(dt){
+    let moved = false;
+    for (let i = 0; i < NB; i++){
+      const da = tA[i] - hA[i], db = tB[i] - hB[i];
+      if (Math.abs(da) > .002){ hA[i] += da * Math.min(1, dt * 8 + (i % 16) * 0); moved = true; } if (Math.abs(db) > .002){ hB[i] += db * Math.min(1, dt * 8); moved = true; }
+    }
+    if (moved || dirty){ layout(); dirty = false; }
+  }
+  function code(){
+    const a = P.a.replace(/"/g, ''), b = P.b.replace(/"/g, '');
+    return `import hashlib
+
+def bits(s):
+    h = hashlib.sha256(s.encode()).digest()      #@hash     # 固定 32 bytes = 256 位元
+    return "".join(f"{x:08b}" for x in h)        #@hash
+
+a = bits("${a}")                                 #@bits
+b = bits("${b}")                                 #@B
+diff = sum(x != y for x, y in zip(a, b))         #@diff     # 不同的位元數
+print(len(a), diff)                              #@diff     # → 256 ${diff}`;
+  }
+  return {
+    id:'hash', zh:'雜湊雪崩', en:'Hash and the avalanche effect', fitW:12.4, cam:{ pos:[0, 13.5, 16], tgt:[0, 2.9, 0] },
+    idea:'雜湊函數把任意長度的資料變成固定長度的指紋。輸入只差一點點，指紋就大不相同；而且倒推不回去。',
+    memo:'<b>口訣</b>：任意長度進、256 位元出；差一個字，變一半位元。',
+    real:'SHA-256 把訊息切成 512 位元的區塊，經過 64 輪混合運算，這裡的絞肉機只是比喻。雜湊不是加密：沒有金鑰、也不能還原。存密碼時還要加鹽並使用刻意變慢的演算法（Argon2id、scrypt）。',
+    legend:[['pl', 'A 的 1 位元'], ['ct', 'B 的 1 位元'], ['key', '兩者不同的位元（橘色）']],
+    quiz:{ q:'兩段輸入只差一個字，SHA-256 的輸出會怎樣？', opts:['只有一小部分位元不同', '大約一半的位元都不同', '完全相同'], a:1, why:'這是雪崩效應：輸入的任何微小變化，都會讓大約 50% 的輸出位元翻轉。' },
+    ui(){ return `<div class="row"><label>訊息 A <input type="text" id="tA" maxlength="22" value="${esc(P.a)}"></label><label>訊息 B <input type="text" id="tB" maxlength="22" value="${esc(P.b)}"></label></div>
+      <div class="row">${pills('exP', [['one', '改一個字'], ['space', '只多一個空白'], ['same', '兩邊相同']], '')}</div>`; },
+    bind(){
+      const ch = () => { P.a = $('#tA').value; P.b = $('#tB').value; rebuild(true); };
+      $('#tA').onchange = ch; $('#tB').onchange = ch;
+      bindPills(null, 'exP', v => { P.a = $('#tA').value || '轉帳 100 元給小明'; P.b = v === 'one' ? P.a.replace(/.$/, c => c === '1' ? '2' : '1') : v === 'space' ? P.a + ' ' : P.a; $('#tA').value = P.a; $('#tB').value = P.b; rebuild(true); });
+    },
+    build, plan, apply, tick, code,
+    stats:(i, f) => [{ k:'輸出位元', v:256 }, { k:'不同的位元', v:f.k >= 4 ? diff : '—' }, { k:'比例', v:f.k >= 4 ? (diff / 2.56).toFixed(0) + '%' : '—' }],
+    aux:(i, f) => `<span class="pl">A ${hexA}</span>${f.k >= 3 ? `\n<span class="ci">B ${hexB}</span>` : ''}`,
+    recolor(){ rebuild(true); }
+  };
+})());
+
+/* ---------- 啟動 ---------- */
+(function boot(){
+  const tabs = $('#modes');
+  SCENES.forEach((s, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'mode-tab'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', 'false');
+    b.innerHTML = `<span class="zh">${i + 1}. ${s.zh}</span><span class="en">${s.en}</span>`;
+    b.onclick = () => setMode(i);
+    tabs.appendChild(b);
+  });
+  bindUI();
+  initScene();
+  const h = (location.hash || '').slice(1), start = Math.max(0, SCENES.findIndex(s => s.id === h));
+  const go0 = () => setMode(start, true);
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => { if (st.mode < 0) go0(); else rebuild(true); });
+  setTimeout(() => { if (st.mode < 0) go0(); }, 1500);
+  addEventListener('hashchange', () => { const j = SCENES.findIndex(s => s.id === location.hash.slice(1)); if (j >= 0 && j !== st.mode) setMode(j, true); });
+  requestAnimationFrame(loop);
+})();
+
+})();
+</script>
+</body>
+</html>
