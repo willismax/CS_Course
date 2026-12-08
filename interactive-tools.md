@@ -165,6 +165,23 @@ permalink: /interactive-tools/
 - 學習集合在實際應用中的使用場景
 - 了解集合與列表的差異
 
+### 📝 TQC+ Python 題解練習場
+<div style="background: linear-gradient(135deg, #2f6fd6 0%, #2457c5 100%); padding: 20px; border-radius: 10px; color: white; margin: 20px 0;">
+  <h4 style="color: white; margin-top: 0;">功能特色</h4>
+  <ul style="color: white;">
+    <li>TQC+ 程式設計（Python）九大類共 58 題，附題目索引與搜尋</li>
+    <li>瀏覽器內直接執行 Python，程式不會送到伺服器</li>
+    <li>一鍵檢查答案，逐筆測資顯示預期輸出與你的輸出</li>
+    <li>每題附題解與多種寫法，通過進度存在自己的裝置</li>
+  </ul>
+  <a href="../tqc-python-lab/" style="display: inline-block; padding: 10px 20px; background: white; color: #2457c5; text-decoration: none; border-radius: 5px; font-weight: 600; margin-top: 10px;">🚀 開始使用</a>
+</div>
+
+**學習重點：**
+- 熟悉 input() 與格式化輸出
+- 練習選擇、迴圈、函式、串列、字典、字串與檔案處理
+- 比較同一題的不同寫法
+
 ---
 
 ## 🔐 資訊安全

@@ -1,0 +1,1664 @@
+---
+Author: Willis Chen
+---
+# TQC+ 程式設計(Python) 題解紀錄
+![image](https://hackmd.io/_uploads/SkfISM8iZx.png)
+[NotebookLM](https://notebooklm.google.com/notebook/2d10a8b3-6d92-4750-9126-f048929c98bd)
+
+## 第1類：基本程式設計
+### 101
+:::spoiler
+![image](https://hackmd.io/_uploads/HyEMBHUEWx.png)
+
+:::
+
+```python=
+a = int(input())
+b = int(input())
+c = int(input())
+d = int(input())
+
+print(f"| {a:5d} {b:5d}|")
+print(f"| {c:5d} {d:5d}|")
+print(f"| {a:<5d} {b:<5d}|")
+print(f"| {c:<5d} {d:<5d}|")
+```
+:::
+### 102
+
+```python=
+a, b, c, d = float(input()), float(input()), float(input()), float(input())
+
+print(f"|{a:>7.2f} {b:>7.2f}|")
+print(f"|{c:>7.2f} {d:>7.2f}|")
+print(f"|{a:<7.2f} {b:<7.2f}|")
+print(f"|{c:<7.2f} {d:<7.2f}|")
+```
+### 103
+```py=
+a, b, c, d = input(), input(), input(), input()
+
+print(f"|{a:>10} {b:>10}|")
+print(f"|{c:>10} {d:>10}|")
+print(f"|{a:<10} {b:<10}|")
+print(f"|{c:<10} {d:<10}|")
+```
+
+### 104
+```python=
+import math
+
+radius = float(input())
+
+print(f"Radius = {radius:.2f}")
+print(f"Perimeter = {radius*2*math.pi:.2f}")
+print(f"Area = {radius**2*math.pi:.2f}")
+```
+### 105
+```py=
+h = eval(input())
+w = eval(input())
+
+print(f"Height = {h:.2f}")
+print(f"Width = {w:.2f}")
+print(f"Perimeter = {h*w*2:.2f}")
+print(f"Area = {h*w:.2f}")
+```
+### 106
+```python=
+x = eval(input())
+y = eval(input())
+z = eval(input())
+
+res = (z/1.6) / ((x*60+y)/60/60)
+print(f"Speed = {res:.1f}")
+```
+### 107
+```py=
+num1 = eval(input())
+num2 = eval(input())
+num3 = eval(input())
+num4 = eval(input())
+num5 = eval(input())
+
+print( num1, num2, num3, num4, num5)
+res = (num1 + num2 + num3 + num4 + num5)
+print(f"Sum = {res:.1f}")
+print(f"Average = {res/5:.1f}")
+```
+
+### 108
+```python=
+x1=eval(input())
+y1=eval(input())
+x2=eval(input())
+y2=eval(input())
+
+print(f'( {x1} , {y1} )')
+print(f'( {x2} , {y2} )')
+print(f"Distance = {((x1-x2)**2+(y1-y2)**2)**0.5:.4f}")
+```
+### 109
+```py=
+import math
+
+s = eval(input())
+area = (5*(s**2))/(4*math.tan(math.pi/5))
+print(f"Area = {area:.4f}")
+```
+### 110
+```python=
+import math
+
+n = float(input())
+s = float(input())
+
+res = ( n*(s**2)) / (4*math.tan(math.pi/n) )
+print(f"Area = {res:.4f}")
+```
+
+## 第2類：選擇敘述
+### 201
+:::spoiler
+![image](https://hackmd.io/_uploads/BJmDFoNNbe.png)
+:::
+```py=
+n = int(input())
+
+print(
+    f"{n} is an even number." if n  % 2 == 0 else
+    f"{n} is not an even number.")
+```
+
+### 202
+:::spoiler
+![image](https://hackmd.io/_uploads/SkVKYjE4Zl.png)
+![image](https://hackmd.io/_uploads/ryW5Yi4Vbe.png)
+
+:::
+```python=
+x = int(input())
+
+if x % 15 == 0:
+    print(f"{x} is a multiple of 3 and 5.")
+elif x % 3 == 0:
+    print(f"{x} is a multiple of 3.")
+elif x % 5 == 0:
+    print(f"{x} is a multiple of 5.")
+else:
+    print(f"{x} is not a multiple of 3 or 5.")
+```
+### 203
+:::spoiler
+![image](https://hackmd.io/_uploads/r1hVKj44bg.png)
+
+:::
+```py=
+n = int(input())
+
+if n % 400 == 0:
+    print(f"{n} is a leap year.")
+elif n % 100 == 0:
+    print(f"{n} is not a leap year.")
+elif n % 4 == 0:
+    print(f"{n} is a leap year.")
+else:
+    print(f"{n} is not a leap year.")
+```
+### 204
+:::spoiler
+![image](https://hackmd.io/_uploads/SkZ2UrLVWe.png)
+
+:::
+
+
+
+```python=
+a, b, s=int(input()), int(input()), input()
+
+if s == '+': 
+    print(a+b)
+elif s == '-':
+    print(a-b)
+elif s == '*':
+    print(a*b)
+elif s == '//':
+    print(a//b)
+elif s == '%':
+    print(a%b)
+else:
+    print(a/b)
+```
+
+### 205
+:::spoiler
+![image](https://hackmd.io/_uploads/ByBCLrL4be.png)
+
+:::
+```py=
+n = input()
+if n.isdigit():
+    print(f"{n} is a number.")
+elif n.isalpha():
+    print(f'{n} is an alphabet.')
+else:
+    print(f'{n} is a symbol.')
+```
+
+
+### 206
+
+:::spoiler
+![image](https://hackmd.io/_uploads/SylisSLNWg.png)
+
+:::
+```python=
+a = int(input())
+
+if a >= 80 and a <= 100:
+    print('A')
+elif a >= 70:
+    print('B')
+elif a >= 60:
+    print('C')
+else:
+    print('F')
+```
+
+### 207
+
+:::spoiler
+![image](https://hackmd.io/_uploads/SkfTiB8N-x.png)
+
+:::
+```py=
+n = int(input())
+if n >= 38000: print(n*0.7)
+elif n >= 28000: print(n*0.8)
+elif n >= 18000: print(n*0.9)
+elif n >= 8000: print(n*0.95)
+else: print(n)
+```
+### 208
+
+:::spoiler
+![image](https://hackmd.io/_uploads/By-J3S8Ebl.png)
+
+:::
+
+```python=
+num = int(input())
+
+if num == 10:
+    print('A')
+elif num == 11:
+    print('B')
+elif num == 12:
+    print('C')
+elif num == 13:
+    print('D')
+elif num == 14:
+    print('E')
+elif num == 15:
+    print('F')
+else:
+    print(num)
+```
+
+### 209
+
+
+:::spoiler
+![image](https://hackmd.io/_uploads/HkKwoS8NZl.png)
+
+:::
+```py=
+x= int(input())
+y= int(input())
+print( 
+    'Inside' if ((x-5)**2+(y-6)**2)**0.5 <= 15 else 'Outside'
+    )
+```
+
+### 210
+
+:::spoiler
+![image](https://hackmd.io/_uploads/Hk1m3HLNZl.png)
+
+:::
+```python=
+side1 = eval(input())
+side2 = eval(input())
+side3 = eval(input())
+
+patten = side1 < (side2 + side3) and side2 < (side1 + side3) and side3 < (side1 + side2)
+if patten == True:
+    print(side1 + side2 + side3)
+else:
+    print('Invalid')
+```
+```python=
+side1 = eval(input())
+side2 = eval(input())
+side3 = eval(input())
+
+patten = side1 < (side2+side3) and side2 < (side1+side3) and side3 < (side1+side2)
+print( side1+side2+side3 if patten else 'Invalid' )
+```
+
+## 第3類：迴圈敘述
+
+### 301
+
+:::spoiler
+![image](https://hackmd.io/_uploads/SJfS2rI4Zg.png)
+
+:::
+```py=
+a = int(input())
+b = int(input())
+res = 0
+for i in range(a,b+1):
+    res += i
+print(res)
+```
+### 302
+:::spoiler
+![image](https://hackmd.io/_uploads/ryHxpH8VZl.png)
+
+:::
+```py=
+a = int(input())
+b = int(input())
+
+count = 0
+for i in range(a, b+1):
+    if i % 2 == 0:
+        count += i 
+print(count)
+```
+```python=
+a,b = int(input()), int(input())
+
+lst = []
+for i in range(a , b+1):
+    if i % 2 == 0:
+        lst.append(i)
+res = sum(lst)
+print(res)
+```
+```python=
+a,b = int(input()), int(input())
+
+print(
+    sum(
+        [ i for i in range(a , b+1) if i % 2 == 0 ]
+    ))
+```
+```python=
+a, b = int(input()), int(input())
+sum = 0
+
+for i in range(a, b+1):
+    sum += i if i%2==0 else 0
+
+print(sum)
+```
+
+
+### 303
+:::spoiler
+![image](https://hackmd.io/_uploads/BJIr6HIEWe.png)
+:::
+```py=
+n = int(input())
+
+c = 0
+for i in range(1, n + 1):
+    for j in range(1, i+1):
+        c = i*j
+        print(f"{c:4d}", end='')
+    print()
+```
+
+
+
+### 304
+:::spoiler
+![image](https://hackmd.io/_uploads/SynB1L8Nbe.png)
+
+:::
+```python=
+a = int(input())
+total = 0
+
+for i in range(1, a+1):
+    total += i if i % 5 == 0 else 0
+
+print(total)  
+```
+```python=
+n = int(input())
+lst = []
+for i in range(n+1):
+    if i % 5 ==0:
+        lst.append(i)
+print(sum(lst))
+```
+```python=
+print(
+    sum( i for i in range(int(input())+1) if i % 5 == 0 )
+)
+```
+
+### 305
+:::spoiler
+![image](https://hackmd.io/_uploads/Bk8dy88Nbe.png)
+:::
+```py=
+n = input()
+print( n[::-1] )
+```
+
+
+### 306
+:::spoiler
+![image](https://hackmd.io/_uploads/r1tExII4Wl.png)
+
+:::
+```python=
+n = int(input())
+
+fact = 1
+for i in range(1, n+1):
+    fact *= i 
+    
+print(fact)
+```
+```python=
+import math
+
+n = int(input())
+    
+print( math.factorial(n))
+```
+### 308
+```python=
+n = int(input())
+
+for _ in range(n):
+    num = input()
+    res = sum(int(d) for d in list(num))
+    print(f"Sum of all digits of {num} is {res}")
+```
+```python=
+n = int(input())
+
+for i in range(n):
+    res = 0
+    a =  input()
+    for i in a:
+        res += int(i)
+    print(f"Sum of all digits of {a} is {res}")
+```
+```python=
+n = int(input())
+
+for _ in range(n):
+    lst = []
+    num = input()
+    for d in list(num):
+        lst.append(int(d))
+    sum_of_digits = sum(lst)
+    print(f"Sum of all digits of {num} is {sum_of_digits}")
+```
+
+### 310
+```python=
+n = int(input())
+
+total_sum = 0
+for i in range(2,n+1):
+    total_sum += 1 / ((i-1)**0.5 + (i**0.5))
+
+print(f"{total_sum:.4f}")
+```
+```python=
+n = int(input())
+
+total_sum = sum( 
+    1 / ((i-1)**0.5 + (i**0.5)) for i in range(2, n+1)
+)
+
+print(f"{total_sum:.4f}")
+```
+
+## 第4類：進階控制流程
+### 402
+:::spoiler
+![image](https://hackmd.io/_uploads/SJyUdfUQ-x.png)
+:::
+```python=
+n = []
+while True:
+    num = int(input())
+    if num == 9999:
+        break
+    n.append(num)
+print(min(n))
+```
+```py=
+n = []
+while True:
+    if (num := int(input())) == 9999:
+        break
+    n.append(num)
+print(min(n))
+```
+### 404
+:::spoiler
+![image](https://hackmd.io/_uploads/H1OxFGL7We.png)
+:::
+```python=
+n = input()
+
+if int(n) == 0:
+    print(n)
+else:
+    print(n[::-1])
+```
+```py=
+n = input()
+
+if int(n) == 0:
+    print(0)
+else:
+    print(int(n[::-1]))
+```
+```python=
+n = int(input())
+print( n if n == 0 else str(n)[::-1])
+```
+```py=
+n = input()
+print( 0 if int(n) == 0 else n[::-1])
+```
+### 406
+:::spoiler
+![image](https://hackmd.io/_uploads/rJ0fYMUmbl.png)
+:::
+```python=
+while True:
+    h = eval(input()) 
+    if h == -9999: 
+        break
+    w = eval(input()) 
+    if w == -9999: 
+        break
+
+    bmi = w / (h/100)**2
+
+    if bmi >= 30:
+        state = "fat"
+    elif bmi >= 25:
+        state = "over weight"
+    elif bmi >= 18.5:
+        state = "normal"
+    else:
+        state = "under weight"
+    
+    print(f"BMI: {bmi:.2f}")
+    print(f"State: {state}")
+```
+```py=
+while True:
+    if (h := eval(input())) == -9999:
+        break 
+    if (w := eval(input())) == -9999:
+        break
+    # Python 象鼻運算子，先求值>賦值>再判斷
+
+    bmi = w / (h/100)**2
+    print(f"BMI: {bmi:.2f}")
+
+    if bmi >= 30:
+        print("State: fat")
+    elif bmi >= 25:
+        print("State: over weight")
+    elif bmi >= 18.5:
+        print("State: normal")
+    else:
+        print("State: under weight")
+```
+```python=
+while True:
+    d = [float(input()), None]
+    if d[0] == -9999:
+        break
+    d[1] = float(input())
+    if d[1] == -9999:
+        break
+
+    bmi = d[1] / (d[0] / 100) ** 2
+    state = (
+        "fat" if bmi >= 30 else
+        "over weight" if bmi >= 25 else
+        "normal" if bmi >= 18.5 else
+        "under weight"
+    )
+    print(f"BMI: {bmi:.2f}\nState: {state}")
+
+```
+### 408
+:::spoiler
+![image](https://hackmd.io/_uploads/rkmHKGUm-l.png)
+:::
+```python=
+lst = []
+for _ in range(10):
+    lst.append(int(input()))
+
+res = []
+for x in lst:
+    if x % 2 == 0:
+        res.append(x)
+               
+even_count = len(res)
+odd_count = 10 - even_count
+
+print(f"Even numbers: {even_count}")
+print(f"Odd numbers: {odd_count}")
+```
+```python=
+lst = [int(input()) for _ in range(10)]
+even_count = sum( 1 for x in lst if x % 2 == 0 )
+print(f"Even numbers: {even_count}")
+print(f"Odd numbers: {10 - even_count}")
+```
+```py=
+lst = [int(input()) for _ in range(10)]
+even_count = len([x for x in lst if x % 2 == 0])
+print(f"Even numbers: {even_count}")
+print(f"Odd numbers: {10 - even_count}")
+```
+### 410
+:::spoiler
+![image](https://hackmd.io/_uploads/SJyTtzIQ-x.png)
+:::
+```python=
+n = int(input())
+
+for i in range(1, n+1):
+    print( ' '*(n-i) + '*'*(2*i-1) )
+```
+## 第5類：函式(Function)
+### 502
+:::spoiler
+![image](https://hackmd.io/_uploads/Bkrk9MUmWg.png)
+:::
+```python=
+def compute(x, y):
+    return x * y
+
+x = int(input())
+y = int(input())
+print( compute(x, y) )
+```
+### 504
+:::spoiler
+![image](https://hackmd.io/_uploads/H1teqfLX-e.png)
+:::
+```python=
+def compute(x, y):
+    return x**y
+
+x = int(input())
+y = int(input())
+print( compute(x, y) )
+```
+
+
+### 506
+:::spoiler
+![image](https://hackmd.io/_uploads/Bk4NcGUXbx.png)
+:::
+
+:::spoiler 平方根解一元二次方程式
+
+基本原理與步驟
+
+-   **基本形式**：  
+    若 \\(x^2 = k\\)：
+    -   當 \\(k > 0\\) 時，方程式有兩個相異的實數解：![image](https://hackmd.io/_uploads/BkuN8O9Rze.png)
+。
+    -   當 \\(k = 0\\) 時，方程式有一個重根：\\(x = 0\\)。
+    -   當 \\(k < 0\\) 時，在實數範圍內**無解**。
+
+-   **推廣形式**：  
+    若 \\((ax + b)^2 = k\\)（其中 (k >=0)），則：   
+    ![image](https://hackmd.io/_uploads/rJlZUOcRfe.png)
+
+
+:::
+
+```python=
+a = int(input())
+b = int(input())
+c = int(input())
+
+def compute(a, b, c):
+    D = b**2 - 4*a*c
+    if D < 0:
+        return 'Your equation has no root.'
+    elif D == 0:
+        r = -b / (2*a)
+        return f"{r}"
+    else:
+        r1 = (-b + D**0.5) / (2*a)
+        r2 = (-b - D**0.5) / (2*a)
+        return f"{r1}, {r2}"
+    
+print( compute(a, b, c) )
+```
+
+### 508
+:::spoiler
+![image](https://hackmd.io/_uploads/HyX9cGUXWx.png)
+:::
+[視覺化](https://cscircles.cemc.uwaterloo.ca/visualize#code=def+compute(x,+y)%3A%0A++++while+y%3A%0A++++++++x,+y+%3D+y,+x+%25+y%0A++++return+x%0A%0Ax,y+%3D+12,8+%23+eval(input())%0Aprint(+compute(x,+y)+)%0A&mode=display&raw_input=&curInstr=0)
+```python=
+def compute(x, y):
+    while y:
+        x, y = y, x % y
+    return x
+
+x,y = eval(input())
+print( compute(x, y) )
+```
+```python=
+import math
+
+def compute(x, y):
+    return math.gcd(x,y)
+
+x,y = eval(input())
+print( compute(x, y) )
+```
+
+
+### 510
+:::spoiler
+![image](https://hackmd.io/_uploads/SJDs5M8mbg.png)
+:::
+[視覺化](https://cscircles.cemc.uwaterloo.ca/visualize#code=def+compute(n)%3A%0A++++f+%3D+%5B%5D%0A++++a,+b+%3D+0,+1%0A++++for+_+in+range(n)%3A%0A++++++++f.append(a)%0A++++++++a,+b+%3D+b,+a+%2B+b%0A++++return+f%0A%0An+%3D+10+%23+int(input())%0Aprint(+*compute(n),+'')&mode=display&raw_input=&curInstr=0)
+
+```python=
+def compute(n):
+    f = []
+    a, b = 0, 1
+    for _ in range(n):
+        f.append(a)
+        a, b = b, a + b
+    return f
+
+n = int(input())
+print( *compute(n), '')
+```
+```py=
+def compute(n):
+    a, b = 0, 1
+    # a：目前要輸出的費氏數
+    # b：下一個費氏數
+    # 初始值設定為 0, 1
+
+    for _ in range(n):
+        yield a
+        # yield 會「產生」目前的 a
+        # 並暫停函式執行，等待下一次取值時再繼續
+
+        a, b = b, a + b
+        # 同時更新 a 與 b
+        # 新的 a = 原本的 b
+        # 新的 b = 原本的 a + b（下一個費氏數）
+
+n = int(input())
+print(*compute(n),'')
+# compute(n) 會逐個產生費氏數列的數值
+# * 表示將產生的數值「展開」
+# 等同於 print(0, 1, 1, 2, 3, ..., '')，最後有個空格
+```
+```python=
+def compute(n):
+  a, b = 0, 1
+  for _ in range(n):
+    print(a, end=' ')
+    a, b = b, a + b
+
+num = int(input())
+compute(num)
+```
+```python=
+def fib(k):
+  if k == 0:
+    return 0
+  elif k == 1:
+    return 1
+  else:
+    return fib(k - 1) + fib(k - 2)
+
+def compute(n):
+  for i in range(n):
+    print(fib(i), end=' ')
+
+
+num = int(input())
+compute(num)
+```
+
+## 第6類：串列(List)的運作(一維、二維以及多維)
+### 602
+:::spoiler
+![image](https://hackmd.io/_uploads/BknngxpXWl.png)
+
+:::
+```python=
+res = 0
+for _ in range(5):
+    n = input()
+    if n == 'J': n = 11
+    elif n == 'Q': n = 12
+    elif n == 'K': n = 13
+    elif n == 'A': n = 1
+    else: n = int(n)
+    res += n
+print(res)
+```
+
+
+```py=
+# poke1 = input()
+# poke2 = input()
+# poke3 = input()
+# poke4 = input()
+# poke5 = input()
+# poke = [poke1, poke2, poke3, poke4, poke5]
+poke = [ input() for _ in range(5) ]
+
+n = []
+for i in poke:
+    if i == 'J':
+        n.append(11)
+    elif i == 'Q':
+        n.append(12)
+    elif i == 'K':
+        n.append(13)
+    elif i == 'A':
+        n.append(1)
+    else:
+        n.append(int(i))
+print(sum(n))
+```
+```py=
+# 建立字典對應牌面數值
+card_values = {'A': 1, 'J': 11, 'Q': 12, 'K': 13}
+
+total = 0
+for i in range(5):
+    card = input().strip()  # 讀取輸入並去掉空白
+    if card in card_values:  # 如果是字母牌
+        total += card_values[card]
+    else:  # 否則轉成數字
+        total += int(card)
+
+print(total)
+```
+### 604
+:::spoiler
+![image](https://hackmd.io/_uploads/Sk3AllpQWe.png)
+
+:::
+
+```py=
+lst = [ int(input()) for _ in range(10) ]
+wc = {w: lst.count(w) for w in lst}
+res = max(wc, key=wc.get)
+print(res)
+print(wc[res])
+```
+```python=
+import statistics
+
+d = [ int(input()) for _ in range(10)]
+mode = statistics.mode(d)
+
+print(mode)
+print(d.count(mode))
+```
+
+```py=
+lst = [ int(input()) for _ in range(10) ]
+
+d = {} # 建立數字出現次數的字典
+for i in lst:
+    if i in d:
+        d[i] += 1
+    else:
+        d[i] = 1
+mode = max(d, key=d.get)
+print(mode)
+print(d[mode])
+```
+```py=
+lst = [ int(input()) for _ in range(10) ]
+mode = max(set(lst), key=lst.count) #找出眾數,即出現次數最多的數字,set()用來去除重複值,key=lst.count用來計算每個數字出現的次數,並回傳出現次數最多的數字
+print(mode)
+print(lst.count(mode)) #計算眾數出現的次數
+```
+
+
+
+
+### 606
+:::spoiler
+![image](https://hackmd.io/_uploads/H18x-ea7-x.png)
+
+:::
+```py=
+def compute(rows, cols):
+    for r in range(rows):
+        for c in range(cols):
+            val = c - r
+            print(f"{val:4}", end="")
+        print()
+
+rows = int(input())
+cols = int(input())
+compute(rows, cols)
+```
+```python=
+rows, cols = int(input()), int(input())
+
+for r in range(rows):
+    for c in range(cols):
+        print(f'{c-r:4}', end='')
+    print()
+
+def compute():
+    pass
+```
+
+
+### 608
+:::spoiler
+![image](https://hackmd.io/_uploads/Syd-ZgaQ-e.png)
+
+:::
+
+```python=
+d = [
+    [int(input()), int(input()), int(input()),],
+    [int(input()), int(input()), int(input()),],
+    [int(input()), int(input()), int(input()),]
+    ]
+
+max_v, max_i = 0, ()
+min_v, min_i = 1000000000000, ()
+
+for i in range(3):
+    for j in range(3):
+        if d[i][j] > max_v:
+            max_v = d[i][j]
+            max_i = (i,j)
+        elif d[i][j] < min_v:
+            min_v = d[i][j]
+            min_i = (i,j)
+
+print(f"Index of the largest number {max_v} is: {max_i}")
+print(f"Index of the smallest number {min_v} is: {min_i}")
+```
+
+```py=
+# martix = [[1,2,3],[4,5,6],[7,8,9]]
+# matrix = []
+# for i in range(3):
+#     row = []
+#     for j in range(3):
+#         row.append(int(input()))
+#     matrix.append(row)
+matrix = [ [ int(input()) for _ in range(3) ] 
+            for _ in range(3) ]
+
+max_value = matrix[0][0]
+min_value = matrix[0][0]
+max_index = (0, 0)
+min_index = (0, 0)
+for i in range(3):
+    for j in range(3):
+        if matrix[i][j] > max_value:
+            max_value = matrix[i][j]
+            max_index = (i, j)
+        if matrix[i][j] < min_value:
+            min_value = matrix[i][j]
+            min_index = (i, j)
+
+print(f"Index of the largest number {max_value} is: {max_index}")
+print(f"Index of the smallest number {min_value} is: {min_index}")
+```
+```py=
+matrix = [ [ int(input()) for _ in range(3) ] for _ in range(3) ]
+
+for i,v in enumerate(matrix):
+    for j,k in enumerate(v):
+        if i==0 and j==0:
+            max_value = k
+            min_value = k
+            max_index = (i,j)
+            min_index = (i,j)
+        else:
+            if k > max_value:
+                max_value = k
+                max_index = (i,j)
+            if k < min_value:
+                min_value = k
+                min_index = (i,j)
+print(f"Index of the largest number {max_value} is: {max_index}")
+print(f"Index of the smallest number {min_value} is: {min_index}")
+```
+```py=
+matrix = [[int(input()) for _ in range(3)] for _ in range(3)]
+
+# 直接展開成" (值, (i,j)) "清單，找最大/最小即可
+pairs = [(matrix[i][j], (i, j)) for i in range(3) for j in range(3)]
+
+max_value, max_index = max(pairs, key=lambda x: x[0])
+min_value, min_index = min(pairs, key=lambda x: x[0])
+
+print(f"Index of the largest number {max_value} is: {max_index}")
+print(f"Index of the smallest number {min_value} is: {min_index}")
+```
+### 610
+:::spoiler
+![image](https://hackmd.io/_uploads/HkrXWx67Zg.png)
+![image](https://hackmd.io/_uploads/rJGNWgaX-x.png)
+
+:::
+```py=
+lst = []
+for w in range(1,5):
+  print(f"Week {w}:")
+  for d in range(1,4):
+    x = eval(input(f"Day {d}:"))
+    lst.append(x)
+ 
+res = sum(lst)/len(lst)
+print(f"Average: {res:.2f}")
+print(f"Highest: {max(lst)}")
+print(f"Lowest: {min(lst)}")
+```
+```py=
+dict_week = {
+    'Week 1': {
+    'Day 1': eval(input('Week 1:\nDay 1:')),
+    'Day 2': eval(input('Day 2:')),
+    'Day 3': eval(input('Day 3:')),
+    },
+    'Week 2': {
+    'Day 1': eval(input('Week 2:\nDay 1:')),
+    'Day 2': eval(input('Day 2:')),
+    'Day 3': eval(input('Day 3:')),
+    },
+    'Week 3': {
+    'Day 1': eval(input('Week 3:\nDay 1:')),
+    'Day 2': eval(input('Day 2:')),
+    'Day 3': eval(input('Day 3:')),
+    },
+    'Week 4': {
+    'Day 1': eval(input('Week 4:\nDay 1:')),
+    'Day 2': eval(input('Day 2:')),
+    'Day 3': eval(input('Day 3:')),
+    }}
+
+total = 0
+average = 0
+high = 0
+low = 100
+for w in dict_week:
+    for d in dict_week[week]:
+        score = dict_week[w][d]
+        total += score
+        if score > high:
+            high = score
+        if score < low:
+            low = score
+average = total / 12
+
+print(f"Average: {average:.2f}")
+print(f"Highest: {high}")
+print(f"Lowest: {low}")
+```
+## 第7類：數組（Tuple）、集合（Set）以及詞典（Dictionary）
+### 702
+:::spoiler
+![image](https://hackmd.io/_uploads/rJ38r8kNbx.png)
+:::
+```python=
+t1 = ()
+t2 = ()
+
+print("Create tuple1:")
+while True:
+    n = int(input())
+    if n == -9999:
+        break
+    t1 += (n,)
+    
+print("Create tuple2:")
+while True:
+    n = int(input())
+    if n == -9999:
+        break
+    t2 += (n,)
+
+ct = t1 + t2
+print(f"Combined tuple before sorting: {ct}")
+
+cl = list(ct)
+cl.sort()
+print(f"Combined list after sorting: {cl}")
+
+```
+```python=
+print("Create tuple1:")
+# 直到讀取到字串 "-9999" 時自動停止
+t1 = tuple(int(x) for x in iter(input, "-9999"))
+
+print("Create tuple2:")
+t2 = tuple(int(x) for x in iter(input, "-9999"))
+
+t = t1 + t2
+print(f"Combined tuple before sorting: {t}")
+print(f"Combined list after sorting: {sorted(t)}")
+```
+
+```py=
+tuple1, tuple2 = (), ()
+
+print("Create tuple1:")
+while True:
+    if (n := int(input())) == -9999: break
+    tuple1 += (n,)
+    
+print("Create tuple2:")
+while True:
+    if (n := int(input())) == -9999: break
+    tuple2 += (n,)
+
+combined_tuple = tuple1 + tuple2
+combined_list = list(combined_tuple)
+combined_list.sort()
+print(f"Combined tuple before sorting: {combined_tuple}")
+print(f"Combined list after sorting: {combined_list}")
+```
+### 704
+:::spoiler
+![image](https://hackmd.io/_uploads/SyL_rLJEbx.png)
+:::
+```py=
+set1 = set()
+while True:
+    n = int(input())
+    if n == -9999:
+        break
+    set1.add(n)
+
+print(f"Length: {len(set1)}")
+print(f"Max: {max(set1)}")
+print(f"Min: {min(set1)}")
+print(f"Sum: {sum(set1)}")
+```
+```python=
+# 直到讀取到字串 "-9999" 時自動停止，不需寫任何 while 或 break
+s = {int(x) for x in iter(input, "-9999")} 
+
+print(f'Length: {len(s)}')
+print(f'Max: {max(s)}')
+print(f'Min: {min(s)}')
+print(f'Sum: {sum(s)}')
+```
+```py=
+set1 = set()
+while True:
+    if (n := int(input()) == -9999: break
+    set1.add(n)
+
+print(f"Length: {len(set1)}")
+print(f"Max: {max(set1)}")
+print(f"Min: {min(set1)}")
+print(f"Sum: {sum(set1)}")
+```
+### 706
+:::spoiler
+![image](https://hackmd.io/_uploads/HJ0tSI1N-e.png)
+:::
+```py=
+n = int(input())
+for i in range(n):
+    words = input()
+    count = len(set(words.lower()))
+    if count >= 26:
+        print('True')
+    else:
+        print('False')
+```
+```py=
+n = int(input())
+for i in range(n):
+    count = len( set( input().lower() ) )
+    print('True') if count >= 26 else print('False')
+```
+```python=
+n = int(input())
+for i in range(n):
+    ws = input()
+    if len(set(ws.lower())) >= 26:
+        print(True)
+    else:
+        print(False)
+```
+
+### 708
+:::spoiler
+![image](https://hackmd.io/_uploads/Bysor81V-l.png)
+![image](https://hackmd.io/_uploads/B1LhSI1NWe.png)
+
+:::
+```py=
+d1 = {}
+d2 = {}
+
+print('Create dict1:')
+while True:
+    k = input("Key: ")
+    if k == "end":
+        break
+    v = input("Value: ")
+    d1[k] = v
+    
+print('Create dict2:')
+while True:
+    k = input("Key: ")
+    if k == "end":
+        break
+    v = input("Value: ")
+    d2[k] = v
+
+
+d1.update(d2)
+
+for k,v in sorted(d1.items()):
+    print(f"{k}: {v}")
+
+```
+```py=
+dict1 = {}
+dict2 = {}
+print('Create dict1:')
+while True:
+    if (n1 := input("Key: ")) == "end": break
+    if (n2 := input("Value: ")) == "end": break
+    dict1[n1] = n2
+print('Create dict2:')
+while True:
+    if (n1 := input("Key: ")) == "end": break
+    if (n2 := input("Value: ")) == "end": break
+    dict2[n1] = n2
+dict1.update(dict2)
+for k in sorted(dict1.keys()):
+    print(f"{k}: {dict1[k]}")
+```
+```python=
+d1 = {}
+d2 = {}
+
+print('Create dict1:')
+while True:
+    k = input("Key: ")
+    if k == "end":
+        break
+    v = input("Value: ")
+    d1[k] = v
+    
+print('Create dict2:')
+while True:
+    k = input("Key: ")
+    if k == "end":
+        break
+    v = input("Value: ")
+    d2[k] = v
+
+d1.update(d2)
+
+for k in sorted(d1.keys()):
+    print(f"{k}: {d1[k]}")
+
+```
+```python=
+d = {}
+for i in (1, 2):
+    print(f"Create dict{i}:")
+    k = iter(lambda: input("Key: "), "end")
+    v = iter(lambda: input("Value: "), "end")
+    d.update(zip(k, v))
+
+for k, v in sorted(d.items()):
+    print(f"{k}: {v}")
+```
+
+### 710
+:::spoiler
+![image](https://hackmd.io/_uploads/ry9aB8yVZx.png)
+
+:::
+```py=
+d = {}
+while True:
+    k = input("Key: ")
+    if k == "end":
+        break
+    v =input("Value: ")
+    d[k] = v
+
+s = input("Search key: ")
+if s in d.keys():
+    print(True)
+else:
+    print(False)
+```
+```python=
+d = {k: input("Value: ") for k in iter(lambda: input("Key: "), "end")}
+print(input("Search key: ") in d)
+```
+
+
+```py=
+d = {}
+while True:
+    if (k := input("Key: ")) == "end": break
+    d[k] = input("Value: ")
+s = input("Search key: ")
+print(s in d.keys())
+```
+## 第8類：字串(String)的運作
+### 802
+:::spoiler
+![image](https://hackmd.io/_uploads/ByTzphu7-l.png)
+:::
+```py=
+# ord('K') = 75
+ascii_sum = 0
+words = input()
+for i in words:
+    ascii_code = ord(i)
+    ascii_sum += ascii_code
+    print(f"ASCII code for '{i}' is {ascii_code}")
+
+print(ascii_sum)
+```
+### 804
+:::spoiler
+![image](https://hackmd.io/_uploads/Bkqe-yKXbx.png)
+
+:::
+```py=
+n = input()
+print(n.upper())
+print(n.title())
+```
+### 806
+```py=
+s = input()
+c = input()
+
+def compute(s, c):
+    count = 0
+    for char in s:
+        if char == c:
+            count += 1
+    return count
+
+print(f"{c} occurs {compute(s, c)} time(s)")
+```
+### 808
+```py=
+ssn = input()
+parts = ssn.split('-')
+if len(parts) != 3:
+    print("Invalid SSN")
+if len(parts[0]) != 3 or len(parts[1]) != 2 or len(parts[2]) != 4:
+    print("Invalid SSN") 
+if not (parts[0].isdigit() and parts[1].isdigit() and parts[2].isdigit()):
+    print("Invalid SSN")
+else:
+    print("Valid SSN")
+```
+```py=
+import re
+ssn = input()
+# pattern = r'^\d{3}-\d{2}-\d{4}$' 
+pattern = r'^\d\d\d-\d\d-\d\d\d\d$' 
+if re.match(pattern, ssn):
+    print("Valid SSN")
+else:
+    print("Invalid SSN")
+"""
+說明: pattern = r''正規表達式模式，^表示字串開始，$表示字串結束
+\d表示數字，{n}表示前一個元素出現n次，-表示字元'-'
+"""
+```
+### 810
+:::spoiler
+![image](https://hackmd.io/_uploads/Byy3pijXWg.png)
+
+:::
+```py=
+k = int(input())
+for _ in range(k):
+    n = input().split()
+    n = [float(i) for i in n]
+    diff = max(n) - min(n)
+    print(f"{diff:.2f}")
+```
+```py=
+k = int(input())
+for _ in range(k):
+    n = list(map(float, input().split()))
+    # map: 將輸入的字串依空白分隔後，逐一轉換成float型態
+    diff = max(n) - min(n)
+    print(f"{diff:.2f}")
+```
+## 第9類：檔案與異常處理
+### 902
+:::spoiler
+![image](https://hackmd.io/_uploads/HyjKTiom-x.png)
+
+:::
+```py=
+with open("read.txt", "r") as f:
+    c = f.read()
+    n = c.split()
+    total = 0
+    for i in n:
+        total += int(i)
+    print(total)
+"""
+說明: 讀取read.txt的內容並將這些數字加總後輸出
+.split(): 以空白分隔字串並回傳列表
+"""
+```
+```python=
+f = open("read.txt", "r")
+c = f.read()
+print(sum([ int(i) for i in c.split()]))
+# f.close()
+```
+### 904
+:::spoiler
+![image](https://hackmd.io/_uploads/r1zuaoim-g.png)
+
+:::
+
+```python=
+h, w = {}, {}
+with open("read.txt") as f:
+    for l in f:
+        print(l)
+        i, j, k = l.split()
+        h[i] = float(j)
+        w[i] = float(k)
+
+tallest = max(h, key=h.get)
+heaviest = max(w, key=w.get)
+
+print(f"Average height: {sum(h.values()) / len(h):.2f}")
+print(f"Average weight: {sum(w.values()) / len(w):.2f}")
+print(f"The tallest is {tallest} with {h[tallest]:.2f}cm")
+print(f"The heaviest is {heaviest} with {w[heaviest]:.2f}kg")
+```
+
+```python=
+data = []
+with open("read.txt","r") as f:
+   for l in f:
+       print(l)
+       data.append(l.split())
+
+h, w = {}, {}
+for n, j, k in data:
+    h[n] = float(j)
+    w[n] = float(k)
+
+tallest = max(h, key=h.get)
+heaviest = max(w, key=w.get)
+
+print(f"Average height: {sum(h.values()) / len(h):.2f}")
+print(f"Average weight: {sum(w.values()) / len(w):.2f}")
+print(f"The tallest is {tallest} with {h[tallest]:.2f}cm")
+print(f"The heaviest is {heaviest} with {w[heaviest]:.2f}kg")
+```
+
+
+```py=
+data = []
+with open("read.txt","r") as f:
+      lines = f.readlines()
+      print("\n".join(lines))
+      for l in lines:
+         name, h, w = l.split()
+         data.append([name, float(h), float(w)])
+         
+total_h = sum( d[1] for d in data)
+total_w = sum( d[2] for d in data)
+tallest = max(data, key=lambda x: x[1])
+heaviest = max(data, key=lambda x: x[2])
+print(f"Average height: {total_h/len(data):.2f}")  
+print(f"Average weight: {total_w/len(data):.2f}")
+print(f"The tallest is {tallest[0]} with {tallest[1]:.2f}cm")
+print(f"The heaviest is {heaviest[0]} with {heaviest[2]:.2f}kg")
+"""
+說明:
+sum([d[1] for d in data]): 計算data中所有第二個元素的總和
+max(data, key=lambda x: x[1]): 找出data中第二個元素最大的子列表
+max的key參數指定一個函式，此處使用lambda匿名函式，表示以子列表的第二個元素作為比較依據
+"""
+```
+```py=
+data = []
+with open("read.txt","r") as f:
+   for line in f:
+       print(line)
+       data.append(line.split())
+ 
+n = [data[n][0] for n in range(3)]
+h = [eval(data[i][1]) for i in range(3)]
+w = [eval(data[i][2]) for i in range(3)]
+tallest = n[h.index(max(h))]
+heaviest = n[w.index(max(w))]
+print(f'Average height: {sum(h) / 3:.2f}')
+print(f'Average weight: {sum(w) / 3:.2f}')
+print(f'The tallest is {tallest} with {max(h):.2f}cm')
+print(f'The heaviest is {heaviest} with {max(w):.2f}kg')
+```
+### 906
+:::spoiler
+![image](https://hackmd.io/_uploads/r1L8TsoQbx.png)
+
+:::
+```python=
+f = input()
+s1= input()
+s2 = input()
+with open(f, "r") as f:
+    c = f.read()
+    print("=== Before the replacement")
+    print(c)
+    
+    print("=== After the replacement")
+    res = c.replace(s1, s2)
+    print(res)
+```
+### 908
+:::spoiler
+![image](https://hackmd.io/_uploads/rkKE6sjm-g.png)
+
+:::
+```python=
+f, n = input(), int(input())
+with open(f) as f:
+    ws = f.read().split()
+
+for r in sorted(w for w in set(ws) if ws.count(w) == n):
+    print(r)
+```
+
+
+```py=
+f = input()
+n = int(input())
+with open(f, "r") as f:
+    content = f.read()
+    words = content.split()
+    wc = {w: words.count(w) for w in words}
+    res = [w for w, c in wc.items() if c == n]
+    res.sort(key=lambda x: x.lower())
+    for word in res:
+        print(word)
+```
+```py=
+f = input()
+n = int(input())
+with open(f, "r") as f:
+    content = f.read()
+    words = content.split()
+    wc = { w:words.count(w) for w in words}
+    res = [k for k in sorted(wc.keys()) if wc[k] == n]
+    for r in res:
+        print(r)
+```
+### 910
+:::spoiler
+![image](https://hackmd.io/_uploads/B1rQpsombg.png)
+
+:::
+```python=
+t, m = 0, 0 
+with open('read.dat', 'r') as f:
+    for l in f:
+        print(l)
+        if l.split()[0].isdigit(): #判斷[[0],_,_,_]是否為數字，才進行計算
+            t += 1
+            m += int(l.split()[2])
+        
+print(f"Number of males: {m}")
+print(f"Number of females: {t-m}")
+```
+
+
+```py=
+f_name = "read.dat"
+male_count = 0
+female_count = 0
+with open(f_name, "r", encoding="utf-8") as f:
+    c = f.readlines()
+    print("\n".join(c).strip())
+    for line in c:
+        if line.split()[2] == '1':
+            male_count += 1
+        elif line.split()[2] == '0':
+            female_count += 1
+
+    print(f"Number of males: {male_count}")
+    print(f"Number of females: {female_count}")
+
+```
+```py=
+f_name = "read.dat"
+with open(f_name, "r", encoding="utf-8") as f:
+    lines = f.readlines()
+    print("\n".join(lines))
+    m = sum( 1 for line in lines if line.split()[2] == '1')
+    f = len(lines) - m - 1  # 減去標題列
+    print(f"Number of males: {m}")
+    print(f"Number of females: {f}")
+```
+```py=
+data = []
+with open("read.dat", "r", encoding="utf-8") as f:
+    for line in f:
+        print(line)
+        data.append(line.split())
+
+    m = sum( 1 for line in data[1:] if line[2] == '1')
+    f = len(data) - 1 - m  # 減去標題列
+    print(f"Number of males: {m}")
+    print(f"Number of females: {f}")
+```
