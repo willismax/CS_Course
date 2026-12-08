@@ -29,6 +29,7 @@
 
 ### 💻 程式語言與資料庫
 - [Python Set Interactive Tutorial](python-set.html) - Python 集合互動教學
+- [TQC+ Python 題解練習場](tqc-python-lab/) - 58 題題解與多種寫法，瀏覽器內直接執行 Python 並檢查答案，附題目索引與通過進度
 - [SQL Tutorial](SQL_Tutorial.md)
 - [OpenAI Demo](OpenAI_Demo.ipynb)
 
@@ -88,6 +89,7 @@
 | [排序演算法 3D 實驗室](sorting-lab/) | 演算法 | 7 種排序立體動畫、程式碼逐行同步 |
 | [二元樹 3D 實驗室](tree-lab/) | 資料結構 | 四種走訪、反推二元樹、挑戰模式 |
 | [IP 切割 3D 實驗室](subnet-lab/) | 網路概論 | 遮罩與 AND、等分切割、VLSM、練習題 |
+| [TQC+ Python 題解練習場](tqc-python-lab/) | 程式語言 | 58 題線上執行與檢查、多種寫法、通過進度 |
 | [加密演算法 3D 實驗室](crypto-3d-lab/) | 資訊安全 | 12 個 3D 比喻場景（含區塊鏈、BTC／ETH）、程式碼逐行同步 |
 | [密碼學實驗室](security-crypto-lab/) | 資訊安全 | AES-GCM、DH、RSA、後量子密碼 |
 | [攻防與 AI 資安實驗室](security-defense-lab/) | 資訊安全 | XSS、SQL 注入、提示注入、應變演練 |
